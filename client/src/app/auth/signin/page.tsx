@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/dist/client/link";
-import Image from "next/image";
 import axios from "axios";
 import { useContext, useState } from "react";
 import { Input } from "../../components/Input";
+import { Card } from "../../components/Card";
 
 // const LOGIN_URL = "/auth/signin";
 const LOGIN_URL = "http://localhost:8080/auth/signin";
@@ -95,9 +95,9 @@ export default function Home() {
     console.log(form);
   };
   return (
-    <div className="flex min-h-screen items-center justify-center font-sans bg-gray-100">
-      <title>Sign in</title>
-      <div className="form-container rounded-xl bg-white p-10 shadow-xl w-full max-w-sm">
+    <>
+      {/* <div className="form-container rounded-xl bg-white p-10 shadow-xl w-full max-w-sm"> */}
+      <Card title="Login" width="w-full max-w-sm">
         <form id="login-form" onSubmit={handleSubmit}>
           {/* Error/ Success Messages */}
           {success ? (
@@ -118,11 +118,8 @@ export default function Home() {
                 // Display nothing if no error nor success
                 <></>
               )}
-              <div className="form-label text-3xl font-bold text-center mb-6 text-gray-800">
-                Login
-              </div>
               {inputList.map((input) => (
-                <div key={input.name} className="mb-4">
+                <div key={input.name} className="mt-4">
                   <Input
                     label={input.label}
                     name={input.name}
@@ -135,7 +132,14 @@ export default function Home() {
                   />
                 </div>
               ))}
-
+              <div className="mt-1 mb-4 text-sm text-right">
+                <Link
+                  href="/auth/forgot-password"
+                  className="link text-blue-600 hover:text-blue-700 font-medium hover:underline transition duration-150 ease-in-out"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="redirect-link mb-6 text-sm text-center text-gray-400">
                 Don't have an account?{" "}
                 <Link
@@ -162,7 +166,7 @@ export default function Home() {
             </Link>
           </div>
         </form>
-      </div>
-    </div>
+      </Card>
+    </>
   );
 }
