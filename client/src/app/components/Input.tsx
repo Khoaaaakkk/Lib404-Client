@@ -17,7 +17,9 @@ export const Input = ({
 }) => {
   return (
     <label htmlFor={name}>
-      <span>{label}</span>
+      <span className="block text-sm font-medium text-gray-700 mb-1">
+        {label}
+      </span>
       <input
         type={type}
         name={name}

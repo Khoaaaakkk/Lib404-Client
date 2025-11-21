@@ -1,14 +1,18 @@
 import Link from "next/link";
 
 const NavList = [
-  { href: "/signup", text: "sign up" },
-  { href: "/signin", text: "sign in" },
+  { href: "/", text: "Home" },
+  { href: "/about-us", text: "About Us" },
+  { href: "/contact", text: "Contact" },
+  { href: "/feedback", text: "Feedback" },
+  // { href: "/auth/signup", text: "Sign Up" },
+  { href: "/auth/signin", text: "Sign In" },
 ];
 
 const NavItem = ({ href, text }: { href: string; text: string }) => {
   return (
     <Link
-      href={`/auth/${href}`}
+      href={`${href}`}
       className="text-gray-800 dark:text-gray-200 hover:underline"
     >
       {text}

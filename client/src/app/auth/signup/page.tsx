@@ -4,6 +4,10 @@
 import Link from "next/link";
 import { Input } from "../../components/Input";
 import { useState } from "react";
+import axios from "axios";
+import { checkCustomRoutes } from "next/dist/lib/load-custom-routes";
+
+const SIGNUP_URL = "http://localhost:8080/auth/signup";
 
 const inputList = [
   {
@@ -19,8 +23,8 @@ const inputList = [
     type: "email",
     name: "email",
     id: "email",
-    placeholder: "Enter your email",
-    required: true,
+    placeholder: "Enter your email (optional)",
+    required: false,
   },
   {
     label: "Password",
@@ -33,57 +37,180 @@ const inputList = [
   {
     label: "Confirm Password",
     type: "password",
-    name: "confirm-pwd",
-    id: "confirm-pwd",
+    name: "confirmpwd",
+    id: "confirmpwd",
     placeholder: "Re-enter password",
     required: true,
   },
 ];
 
 export default function SignUp() {
-  function handleSubmit(e) {
-    e.preventDefault();
-    console.log("sign up success");
-  }
   const [form, setForm] = useState({
     username: "",
-    password: "",
-    signinoption: "",
+    email: "",
+    pwd: "",
+    confirmpwd: "",
   });
 
-  const handleChange = (e) => {
-    setForm({
+  const [errMsg, setErrMsg] = useState("");
+  const [err, setErr] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    // console.log(form);
+
+    const { username, email, pwd, confirmpwd } = form;
+
+    if (pwd.length < 8) {
+      // console.error("Password must be at least 8 characters long");
+      setErrMsg("Password must be at least 8 characters long");
+      setErr(true);
+      // return;
+    } else {
+      setErrMsg("");
+      // setErr(false);
+    }
+
+    // check if passwords match
+    if (pwd !== confirmpwd) {
+      // console.error("Passwords do not match");
+      setErrMsg("Passwords do not match");
+      setErr(true);
+      // TODO: set border red on password input field
+      // return;
+    } else {
+      setErrMsg("");
+      // setErr(false);
+    }
+
+    if (errMsg) {
+      // setErr(true); // if there's any error, do not proceed
+      return;
+    }
+
+    // proceed with signup
+    try {
+      const response = await axios.post(
+        SIGNUP_URL,
+        JSON.stringify({
+          username,
+          email,
+          password: pwd,
+        }),
+        {
+          headers: { "Content-Type": "application/json" },
+          withCredentials: true,
+        }
+      );
+
+      console.log(response?.data);
+
+      // handle successful signup (e.g., redirect to signin page)
+      if (response?.data?.message) {
+        console.log(response.data.message);
+        // redirect to signin page after successful signup'
+        setSuccess(true);
+        await new Promise((r) => setTimeout(r, 1000));
+        window.location.href = "/auth/signin";
+      }
+    } catch (err) {
+      console.error("Signup failed:", err);
+      if (err?.message) {
+        setErrMsg(err.message);
+        setErr(true);
+      }
+      // no response from server check server status
+      else {
+        setErrMsg("No Server Response!");
+        setErr(true);
+      }
+
+      // // its either wrong password or username (for "security" purposes)
+      // if (err?.message) {
+      //   // console.log("Error message: ", err.message);
+      //   setErrMsg("Wrong username or password");
+      //   setErr(true);
+      // }
+      // // its either wrong password or username (for "security" purposes)
+      // else if (err?.response?.status === 400) {
+      //   setErrMsg("Wrong username or password");
+      //   setErr(true);
+      // }
+      // handle error (e.g., display error message)
+    }
+  };
+  const handleChange = async (e) => {
+    await setForm({
       ...form,
-      [e.target.key]: e.target.value,
+      [e.target.name]: e.target.value,
     });
+    // setErr(false);
+    // console.log(await form);
   };
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-white">
+    <div className="flex min-h-screen items-center justify-center font-sans bg-gray-100">
       <title>Sign Up</title>
-      <div className="auth-box rounded-lg bg-white dark:bg-gray-800 p-8 shadow-md shadow-gray-700/50">
+      <div className="auth-box rounded-xl bg-white p-10 shadow-xl w-full max-w-sm">
         <form id="login-form" className="form-box" onSubmit={handleSubmit}>
-          <div className="text-lg text-center mb-4">Create Your Account</div>
-          {inputList.map((input) => (
-            <Input
-              key={input.name}
-              label={input.label}
-              name={input.name}
-              type={input.type}
-              placeholder={input.placeholder}
-              required={input.required}
-              className="block w-full rounded border border-gray-300 px-3 py-2 focus:border-blue-500 focus:outline-none dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white"
-              onChange={handleChange}
-            />
-          ))}
-          <div className="redirect-link mb-4 text-sm">
-            Already have an account?{" "}
-            <Link href="/auth/signin" className="text-blue-600 hover:underline">
-              sign in
-            </Link>
-          </div>
-          <button className="submit-btn">Create account</button>
-          <div className="back-home mt-4 text-center text-sm">
-            <Link href={"/"} className="hover:text-blue-600 hover:underline">
+          {/* Error/ Success Messages */}
+
+          {success ? (
+            <>
+              {/* Display Sign Up Success Message */}
+              <div className="success bg-green-100 text-green-700 p-3 rounded-lg text-center font-semibold mb-6">
+                Sign up success! redirecting...
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Display Sign Up error message */}
+              {err ? (
+                <div className="err bg-red-100 text-red-700 p-3 rounded-lg text-center font-medium mb-4">
+                  <span className="message">{errMsg}</span>
+                </div>
+              ) : (
+                <>{/* Display nothing if no error nor success */}</>
+              )}
+              <div className="text-3xl font-bold text-center mb-6 text-gray-800">
+                Create Your Account
+              </div>
+              {inputList.map((input) => (
+                <div key={input.name} className="mb-4">
+                  <Input
+                    label={input.label}
+                    name={input.name}
+                    type={input.type}
+                    placeholder={input.placeholder}
+                    required={input.required}
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out"
+                    onChange={handleChange}
+                  />
+                </div>
+              ))}
+              <div className="redirect-link mb-6 text-sm text-center text-gray-400">
+                Already have an account?{" "}
+                <Link
+                  href="/auth/signin"
+                  className="text-blue-600 hover:text-blue-700 font-medium hover:underline transition duration-150 ease-in-out"
+                >
+                  sign in
+                </Link>
+              </div>
+              <button
+                type="submit"
+                className="submit-btn w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition duration-200 ease-in-out shadow-md"
+              >
+                Create account
+              </button>
+            </>
+          )}
+          <div className="back-home mt-6 text-center text-sm">
+            <Link
+              href={"/"}
+              className="text-gray-500 hover:text-blue-600 hover:underline transition duration-150 ease-in-out"
+            >
               Return to Home
             </Link>
           </div>

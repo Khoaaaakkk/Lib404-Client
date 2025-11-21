@@ -28,8 +28,9 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-zinc-50 dark:bg-white`}
       >
+        {/* Navigation bar */}
         <NavBar />
-
+        {/* Main content */}
         {children}
       </body>
     </html>
