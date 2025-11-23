@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Star, MessageSquare } from "lucide-react";
 import { Card } from "../components/Card";
 import { Input } from "../components/Input";
-import axios from "axios";
+import axios from "../..//lib/api/axios";
+import path from "../utils/path";
 
 const Notification = ({
   message,
@@ -99,41 +100,52 @@ export default function FeedbackPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate API call delay
-    setTimeout(() => {
-      console.log({
-        name,
-        email,
-        feedbackType,
-        rating,
-        message,
-      });
-
-      // Show success notification
-      setNotification({
-        message:
-          "Thank you for your feedback! We appreciate you taking the time.",
-        type: "success",
-        isVisible: true,
-      });
-
-      // Reset form (optional)
-      setName("");
-      setEmail("");
-      setFeedbackType("Suggestion");
-      setRating(0);
-      setMessage("");
-
+    // API call delay
+    setTimeout(async () => {
+      // console.log({
+      //   name,
+      //   email,
+      //   feedbackType,
+      //   rating,
+      //   message,
+      // });
       // Here you would typically send the feedback to your server
-      //   axios.post("http://localhost:8080/feedback", {
-      //     name,
-      //     email,
-      //     feedbackType,
-      //     rating,
-      //     message,
-      //   });
+      try {
+        const response = await axios.post(
+          path.api.feedback,
+          JSON.stringify({ name, email, feedbackType, rating, message }),
+          {
+            headers: { "Content-Type": "application/json" },
+            withCredentials: true,
+          }
+        );
+        // Show success notification
+        if (response.status === 200) {
+          setNotification({
+            message:
+              "Thank you for your feedback! We appreciate you taking the time.",
+            type: "success",
+            isVisible: true,
+          });
 
-      setIsSubmitting(false);
+          // Reset form (optional)
+          setName("");
+          setEmail("");
+          setFeedbackType("Suggestion");
+          setRating(0);
+          setMessage("");
+
+          setIsSubmitting(false);
+        }
+      } catch (error) {
+        setNotification({
+          message:
+            "There was an error submitting your feedback. Please try again later.",
+          type: "error",
+          isVisible: true,
+        });
+        setIsSubmitting(false);
+      }
     }, 1500);
   };
 
@@ -164,6 +176,11 @@ export default function FeedbackPage() {
                   label={input.label}
                   name={input.name}
                   type={input.type}
+                  onChange={(e) =>
+                    input.name === "name"
+                      ? setName(e.target.value)
+                      : setEmail(e.target.value)
+                  }
                   placeholder={input.placeholder}
                   required={input.required}
                   className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-500 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out"
