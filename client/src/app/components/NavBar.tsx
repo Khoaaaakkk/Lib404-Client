@@ -1,9 +1,10 @@
 import Link from "next/link";
+import path from "../utils/path";
 
 const NavList = [
-  { href: "/", text: "Home" },
-  { href: "/about-us", text: "About Us" },
-  { href: "/contact", text: "Contact" },
+  { href: path.home, text: "Home" },
+  { href: path.aboutus, text: "About Us" },
+  { href: path.contacts, text: "Contact" },
   { href: "/feedback", text: "Feedback" },
   // { href: "/auth/signup", text: "Sign Up" },
   { href: "/auth/signin", text: "Sign In" },

@@ -5,6 +5,7 @@ import axios from "axios";
 import { useContext, useState } from "react";
 import { Input } from "../../components/Input";
 import { Card } from "../../components/Card";
+import path from "../../utils/path";
 
 // const LOGIN_URL = "/auth/signin";
 const LOGIN_URL = "http://localhost:8080/auth/signin";
@@ -49,7 +50,7 @@ export default function Home() {
     try {
       console.log("waiting for auth..");
       const response = await axios.post(
-        LOGIN_URL,
+        path.api.auth + "/signin",
         JSON.stringify({ username, password }),
         {
           headers: { "Content-Type": "application/json" },
