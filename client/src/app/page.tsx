@@ -120,12 +120,12 @@ export default function Home() {
     );
   };
 
-  useEffect(() => {
-    // navigate to login if no access token
-    if (!localStorage.getItem("accessToken")) {
-      window.location.href = "/auth/signin";
-    }
-  }, []);
+  // useEffect(() => {
+  //   // navigate to login if no access token
+  //   if (!localStorage.getItem("accessToken")) {
+  //     window.location.href = "/auth/signin";
+  //   }
+  // }, []);
   useEffect(() => {
     // update table every 1 minutes
     const interval = setInterval(() => {
