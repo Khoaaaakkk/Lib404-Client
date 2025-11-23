@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { Input } from "../../components/Input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { checkCustomRoutes } from "next/dist/lib/load-custom-routes";
 import { Card } from "../../components/Card";
@@ -153,6 +153,12 @@ export default function SignUp() {
     // setErr(false);
     // console.log(await form);
   };
+  useEffect(() => {
+    // navigate to home if access token exists
+    if (localStorage.getItem("accessToken")) {
+      window.location.href = "/";
+    }
+  }, []);
   return (
     <>
       {/* <div className="auth-box rounded-xl bg-white p-10 shadow-xl w-full max-w-sm"> */}
