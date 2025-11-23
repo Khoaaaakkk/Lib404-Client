@@ -3,9 +3,11 @@
 
 import Link from "next/link";
 import { Input } from "../../components/Input";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 import { checkCustomRoutes } from "next/dist/lib/load-custom-routes";
+import { Card } from "../../components/Card";
+import { Metadata } from "next/dist/lib/metadata/types/metadata-interface";
 
 const SIGNUP_URL = "http://localhost:8080/auth/signup";
 
@@ -58,7 +60,9 @@ export default function SignUp() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErr(false);
 
+    console.log("submit");
     // console.log(form);
 
     const { username, email, pwd, confirmpwd } = form;
@@ -67,10 +71,9 @@ export default function SignUp() {
       // console.error("Password must be at least 8 characters long");
       setErrMsg("Password must be at least 8 characters long");
       setErr(true);
-      // return;
+      return; // stop further execution
     } else {
       setErrMsg("");
-      // setErr(false);
     }
 
     // check if passwords match
@@ -79,19 +82,14 @@ export default function SignUp() {
       setErrMsg("Passwords do not match");
       setErr(true);
       // TODO: set border red on password input field
-      // return;
+      return; // stop further execution
     } else {
       setErrMsg("");
-      // setErr(false);
-    }
-
-    if (errMsg) {
-      // setErr(true); // if there's any error, do not proceed
-      return;
     }
 
     // proceed with signup
     try {
+      console.log("waiting for signup..");
       const response = await axios.post(
         SIGNUP_URL,
         JSON.stringify({
@@ -110,14 +108,20 @@ export default function SignUp() {
       // handle successful signup (e.g., redirect to signin page)
       if (response?.data?.message) {
         console.log(response.data.message);
-        // redirect to signin page after successful signup'
         setSuccess(true);
+        // redirect to signin page after successful signup'
         await new Promise((r) => setTimeout(r, 1000));
         window.location.href = "/auth/signin";
       }
     } catch (err) {
       console.error("Signup failed:", err);
-      if (err?.message) {
+      if (err?.response?.status === 409) {
+        setErrMsg("Username already taken");
+        setErr(true);
+      } else if (err?.response?.status === 410) {
+        setErrMsg("Email already registered");
+        setErr(true);
+      } else if (err?.message) {
         setErrMsg(err.message);
         setErr(true);
       }
@@ -149,10 +153,16 @@ export default function SignUp() {
     // setErr(false);
     // console.log(await form);
   };
+  useEffect(() => {
+    // navigate to home if access token exists
+    if (localStorage.getItem("accessToken")) {
+      window.location.href = "/";
+    }
+  }, []);
   return (
-    <div className="flex min-h-screen items-center justify-center font-sans bg-gray-100">
-      <title>Sign Up</title>
-      <div className="auth-box rounded-xl bg-white p-10 shadow-xl w-full max-w-sm">
+    <>
+      {/* <div className="auth-box rounded-xl bg-white p-10 shadow-xl w-full max-w-sm"> */}
+      <Card title="Create Your Account" width="w-full max-w-sm">
         <form id="login-form" className="form-box" onSubmit={handleSubmit}>
           {/* Error/ Success Messages */}
 
@@ -173,9 +183,7 @@ export default function SignUp() {
               ) : (
                 <>{/* Display nothing if no error nor success */}</>
               )}
-              <div className="text-3xl font-bold text-center mb-6 text-gray-800">
-                Create Your Account
-              </div>
+
               {inputList.map((input) => (
                 <div key={input.name} className="mb-4">
                   <Input
@@ -215,7 +223,8 @@ export default function SignUp() {
             </Link>
           </div>
         </form>
-      </div>
-    </div>
+      </Card>
+      {/* </div> */}
+    </>
   );
 }

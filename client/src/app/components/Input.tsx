@@ -1,6 +1,7 @@
 export const Input = ({
   label,
   name,
+  value,
   type,
   placeholder,
   required,
@@ -9,6 +10,7 @@ export const Input = ({
 }: {
   label: string;
   name: string;
+  value?: string;
   type?: string;
   placeholder?: string;
   required?: boolean;
@@ -23,6 +25,7 @@ export const Input = ({
       <input
         type={type}
         name={name}
+        value={value}
         id={name}
         placeholder={placeholder}
         required={required}
