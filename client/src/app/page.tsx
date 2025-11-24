@@ -137,6 +137,7 @@ export default function Home() {
     );
   };
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 
   useEffect(() => {
     // navigate to login if no access token
@@ -144,6 +145,8 @@ export default function Home() {
       window.location.href = "/auth/signin";
     }
   }, []);
+=======
+>>>>>>> Stashed changes
 =======
 >>>>>>> Stashed changes
   useEffect(() => {
