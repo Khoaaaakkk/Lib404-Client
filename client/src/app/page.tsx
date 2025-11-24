@@ -1,5 +1,6 @@
 "use client";
 
+import axios from "../lib/api/axios";
 import { Card } from "./components/Card";
 import { useEffect } from "react";
 
@@ -58,7 +59,11 @@ export default function Home() {
     const bgColor = isOccupied ? "bg-red-100" : "bg-green-100";
     const textColor = isOccupied ? "text-red-800" : "text-green-800";
 
-    const handleClick = () => {
+    const handleClick = async () => {
+      // check if occupied by fetch data
+
+      // Redirect to booking page with seat ID
+
       window.location.href = `/dangky/seats/${displayId}`;
     };
 
@@ -90,12 +95,24 @@ export default function Home() {
     );
   };
   const getLockerStatus = (lockerId) => {
+    // this occupied status is from local data
     const isOccupied = !lockerData.find((locker) => locker.id === lockerId)
       ?.availability;
+
     const bgColor = isOccupied ? "bg-red-100" : "bg-green-100";
     const textColor = isOccupied ? "text-red-800" : "text-green-800";
 
-    const handleClick = () => {
+    const handleClick = async () => {
+      // check if occupied by fetch data before redirecting
+      const isOccupied = await axios
+        .get(`/lockers/${lockerId}/status`)
+        .then((res) => {
+          return !res.data.availability;
+        });
+
+      if (isOccupied) return;
+
+      // Redirect to locker booking page
       const url = `/dangky/lockers/L${lockerId}`;
       window.location.href = url;
     };
@@ -119,6 +136,7 @@ export default function Home() {
       </button>
     );
   };
+<<<<<<< Updated upstream
 
   useEffect(() => {
     // navigate to login if no access token
@@ -126,11 +144,17 @@ export default function Home() {
       window.location.href = "/auth/signin";
     }
   }, []);
+=======
+>>>>>>> Stashed changes
   useEffect(() => {
     // update table every 1 minutes
     const interval = setInterval(() => {
       // TODO:
       // fetch updated data here if needed
+
+      // path.api.lockers
+      // path.api.tables
+
       console.log("Refreshing data...");
       // For now, we just log to console
     }, 60000); // 60000 ms = 1 minute
