@@ -11,67 +11,91 @@ const RoomList = [
   { id: 202, type: "Silent Study" },
 ];
 
-const seatData = [
-  { id: 1, roomId: 101, type: "single", availability: false },
-  { id: 2, roomId: 101, type: "single", availability: true },
-  { id: 3, roomId: 101, type: "single", availability: false },
-  { id: 4, roomId: 101, type: "single", availability: true },
-  { id: 5, roomId: 102, type: "group", availability: true },
-  { id: 6, roomId: 102, type: "group", availability: false },
-  { id: 7, roomId: 102, type: "group", availability: true },
-  { id: 8, roomId: 102, type: "group", availability: false },
-  { id: 9, roomId: 201, type: "single", availability: true },
-  { id: 10, roomId: 201, type: "single", availability: false },
-  { id: 11, roomId: 201, type: "single", availability: true },
-  { id: 12, roomId: 201, type: "single", availability: false },
-  { id: 13, roomId: 202, type: "single", availability: true },
-  { id: 14, roomId: 202, type: "single", availability: false },
-  { id: 15, roomId: 202, type: "single", availability: true },
-  { id: 16, roomId: 202, type: "single", availability: false },
-];
+const tableData = [{}];
+// { id: 1, roomId: 101, type: "single", availability: false, user: "23520733" },
 
-const lockerData = [
-  { id: 1, availability: true },
-  { id: 2, availability: false },
-  { id: 3, availability: true },
-  { id: 4, availability: false },
-  { id: 5, availability: true },
-  { id: 6, availability: false },
-  { id: 7, availability: true },
-  { id: 8, availability: false },
-  { id: 9, availability: true },
-  { id: 10, availability: false },
-  { id: 11, availability: true },
-  { id: 12, availability: false },
-  { id: 13, availability: true },
-  { id: 14, availability: false },
-  { id: 15, availability: true },
-  { id: 16, availability: false },
-];
+const lockerData = [{}];
+// {id: 1, availability: true, user: ""}
 
+console.log(tableData);
+console.log(lockerData);
+
+const generateData = () => {
+  // console.log("generate...");
+  const n = 40;
+  for (let i = 1; i <= n; i++) {
+    const avai = Math.random() < 0.5 ? true : false;
+    lockerData.push({
+      id: i,
+      availability: avai,
+      user: !avai ? `23520${8000 + i}` : "",
+    });
+  }
+  for (let i = 1; i <= n; i++) {
+    const avai = Math.random() < 0.5 ? true : false;
+    tableData.push({
+      id: i,
+      roomId: 101,
+      type: "single",
+      availability: avai,
+      user: !avai ? `23520${7000 + i}` : "",
+    });
+  }
+  for (let i = n + 1; i <= 2 * n; i++) {
+    const avai = Math.random() < 0.5 ? true : false;
+    tableData.push({
+      id: i,
+      roomId: 102,
+      type: "single",
+      availability: avai,
+      user: !avai ? `23520${7000 + i}` : "",
+    });
+  }
+  for (let i = 2 * n + 1; i <= 3 * n; i++) {
+    const avai = Math.random() < 0.5 ? true : false;
+    tableData.push({
+      id: i,
+      roomId: 201,
+      type: "single",
+      availability: avai,
+      user: !avai ? `23520${7000 + i}` : "",
+    });
+  }
+  for (let i = 3 * n + 1; i <= 4 * n; i++) {
+    const avai = Math.random() < 0.5 ? true : false;
+    tableData.push({
+      id: i,
+      roomId: 202,
+      type: "single",
+      availability: avai,
+      user: !avai ? `23520${7000 + i}` : "",
+    });
+  }
+};
+generateData();
 export default function Home() {
-  const getSeatMapElement = (seat) => {
-    // Seat ID is S:id for single, G:id for group
-    const prefix = seat.type === "single" ? "S" : "G";
-    const displayId = `${prefix}${seat.id}`;
-    const isOccupied = !seat.availability;
+  const getTableMapElement = (table) => {
+    // table ID is S:id for single, G:id for group
+    const prefix = table.type === "single" ? "S" : "G";
+    const displayId = `${prefix}${table.id}`;
+    const isOccupied = !tableData.find((t) => t.id === table.id)?.availability;
 
     const bgColor = isOccupied ? "bg-red-100" : "bg-green-100";
     const textColor = isOccupied ? "text-red-800" : "text-green-800";
 
     const handleClick = async () => {
       // check if occupied by fetch data
+      // const isOccupied = await axios
 
-      // Redirect to booking page with seat ID
+      // Redirect to booking page with table ID
 
-      window.location.href = `/dangky/seats/${displayId}`;
+      window.location.href = `/dangky/tables/${displayId}`;
     };
 
     return (
-      // Use a button for accessibility and clear click interaction
       <button
         type="button"
-        key={seat.id} // Use the numerical ID as the key
+        key={table.id} // Use the numerical ID as the key
         onClick={handleClick}
         className={`w-full aspect-square flex flex-col items-center justify-center text-xs font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 p-1
                           ${bgColor} ${textColor}
@@ -83,20 +107,23 @@ export default function Home() {
         disabled={isOccupied} // Disable if already occupied
         title={
           isOccupied
-            ? `${displayId} is occupied`
+            ? `${displayId} is occupied by ${table.user}`
             : `Click to reserve ${displayId}`
         }
       >
         {displayId}
         <span className="text-xs font-normal opacity-70 mt-0.5">
-          ({seat.type === "single" ? "Desk" : "Table"})
+          ({table.type === "single" ? "Desk" : "Table"})
         </span>
       </button>
     );
   };
-  const getLockerStatus = (lockerId) => {
+  const getLockerElement = (locker) => {
     // this occupied status is from local data
-    const isOccupied = !lockerData.find((locker) => locker.id === lockerId)
+
+    const prefix = "L";
+    const displayId = `${prefix}${locker.id}`;
+    const isOccupied = !lockerData.find((l) => l.id === locker.id)
       ?.availability;
 
     const bgColor = isOccupied ? "bg-red-100" : "bg-green-100";
@@ -104,23 +131,20 @@ export default function Home() {
 
     const handleClick = async () => {
       // check if occupied by fetch data before redirecting
-      const isOccupied = await axios
-        .get(`/lockers/${lockerId}/status`)
-        .then((res) => {
-          return !res.data.availability;
-        });
-
-      if (isOccupied) return;
+      // const isOccupied = await axios
+      //   .get(`/lockers/${lockerId}/status`)
+      //   .then((res) => {
+      //     return !res.data.availability;
+      //   });
 
       // Redirect to locker booking page
-      const url = `/dangky/lockers/L${lockerId}`;
-      window.location.href = url;
+      window.location.href = `/dangky/lockers/${displayId}`;
     };
 
     return (
       <button
         type="button"
-        key={lockerId}
+        key={locker.id} // Use the numerical ID as the key
         onClick={handleClick}
         className={`w-10 h-10 aspect-square flex items-center justify-center text-sm font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200
                           ${bgColor} ${textColor}
@@ -130,25 +154,17 @@ export default function Home() {
                               : "hover:bg-green-200 active:shadow-inner"
                           }`}
         disabled={isOccupied}
-        title={isOccupied ? "Locker is currently occupied" : "Click to reserve"}
+        title={
+          isOccupied
+            ? `L${locker.id} is occupied by ${locker.user}`
+            : "Click to reserve"
+        }
       >
-        {`L${lockerId}`}
+        {displayId}
       </button>
     );
   };
-<<<<<<< Updated upstream
-<<<<<<< Updated upstream
 
-  useEffect(() => {
-    // navigate to login if no access token
-    if (!localStorage.getItem("accessToken")) {
-      window.location.href = "/auth/signin";
-    }
-  }, []);
-=======
->>>>>>> Stashed changes
-=======
->>>>>>> Stashed changes
   useEffect(() => {
     // update table every 1 minutes
     const interval = setInterval(() => {
@@ -180,9 +196,9 @@ export default function Home() {
         <div className="grid grid-cols-1 gap-6">
           <Card title="Lockers" className="lg:col-span-4">
             <div className="grid grid-cols-4 gap-3 p-4 border border-gray-200 rounded-lg">
-              {lockerData.map((locker) => (
-                <div key={locker.id}>{getLockerStatus(locker.id)}</div>
-              ))}
+              {lockerData
+                .filter((locker) => locker.id !== undefined)
+                .map((locker) => getLockerElement(locker))}
             </div>
             <p className="mt-4 text-xs text-gray-500">
               <span className="text-green-600 font-semibold">
@@ -208,9 +224,9 @@ export default function Home() {
             >
               {/* 4. UPDATED: Use a 4-column grid for the seats within each card */}
               <div className="grid grid-cols-4 sm:grid-cols-8 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50">
-                {seatData
-                  .filter((seat) => seat.roomId === room.id)
-                  .map((seat) => getSeatMapElement(seat))}
+                {tableData
+                  .filter((table) => table.roomId === room.id)
+                  .map((table) => getTableMapElement(table))}
               </div>
               <p className="mt-4 text-xs text-gray-500">
                 <span className="text-green-600 font-semibold">
