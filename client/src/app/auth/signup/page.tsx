@@ -9,7 +9,7 @@ import { checkCustomRoutes } from "next/dist/lib/load-custom-routes";
 import { Card } from "../../components/Card";
 import { Metadata } from "next/dist/lib/metadata/types/metadata-interface";
 
-const SIGNUP_URL = "http://localhost:8080/auth/signup";
+const SIGNUP_URL = "http://localhost:8080/api/auth/signup";
 
 const inputList = [
   {

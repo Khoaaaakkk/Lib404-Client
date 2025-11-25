@@ -7,12 +7,14 @@ import path from "../utils/path";
 const ProfilePage = () => {
   // Mock user data - in a real app, this would come from an API
   const [user, setUser] = useState({
-    username: "CatsLover",
-    email: " catslover@example.com",
-    profilePicture: "/vercel.svg", // Placeholder image
-    firstName: "Cats",
-    lastName: "Cats",
-    bio: "I Love Cats",
+    username: "",
+    email: "",
+    profilePicture: `https://avatar.iran.liara.run/username?username=${
+      localStorage.getItem("username") || "unknown"
+    }`, // Placeholder image
+    firstName: "Name",
+    lastName: "Name",
+    bio: "This is my bio",
     location: "New York, USA",
     memberSince: "January 2023",
   });
@@ -20,6 +22,7 @@ const ProfilePage = () => {
   const getUserInfo = async () => {
     // In a real application, you would fetch user data from your backend here
     await axios
+      // api/users/:username
       .get(path.api.users + `/${username}`, {
         headers: {
           "Content-Type": "application/json",

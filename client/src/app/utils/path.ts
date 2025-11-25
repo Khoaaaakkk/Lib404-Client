@@ -13,6 +13,8 @@ const path = {
   api: {
     auth: `${BASE_API_URL}/auth`,
     feedback: `${BASE_API_URL}/feedback`,
+    lockers: `${BASE_API_URL}/lockers`,
+    tables: `${BASE_API_URL}/tables`,
     users: `${BASE_API_URL}/users`,
     contacts: `${BASE_API_URL}/contacts`,
   },
