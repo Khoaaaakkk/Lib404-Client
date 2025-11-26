@@ -195,7 +195,8 @@ export default function Home() {
         <h2 className="text-2xl font-bold mb-4 text-gray-700">Locker Status</h2>
         <div className="grid grid-cols-1 gap-6">
           <Card title="Lockers" className="lg:col-span-4">
-            <div className="grid grid-cols-4 gap-3 p-4 border border-gray-200 rounded-lg">
+            {/* Locker box */}
+            <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg">
               {lockerData
                 .filter((locker) => locker.id !== undefined)
                 .map((locker) => getLockerElement(locker))}
@@ -222,8 +223,8 @@ export default function Home() {
               title={`Room ${room.id}: ${room.type}`}
               className="block w-full"
             >
-              {/* 4. UPDATED: Use a 4-column grid for the seats within each card */}
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50">
+              {/* Table boxes */}
+              <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-8 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50">
                 {tableData
                   .filter((table) => table.roomId === room.id)
                   .map((table) => getTableMapElement(table))}
