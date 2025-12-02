@@ -2,83 +2,90 @@
 
 import axios from "../lib/api/axios";
 import { Card } from "./components/Card";
-import { useEffect } from "react";
+import Notification from "./components/Notification";
+import { useEffect, useState } from "react";
 
 const RoomList = [
   { id: 101, type: "Standard" },
   { id: 102, type: "Silent Study" },
-  { id: 201, type: "Standard" },
-  { id: 202, type: "Silent Study" },
+  { id: 103, type: "Standard" },
+  { id: 104, type: "Silent Study" },
 ];
 
-const tableData = [{}];
-// { id: 1, roomId: 101, type: "single", availability: false, user: "23520733" },
+const lockerGroups = [
+  { title: "Locker 1 - 40", start: 0, end: 40 },
+  { title: "Locker 41 - 80", start: 40, end: 80 },
+  { title: "Locker 81 - 120", start: 80, end: 120 },
+  { title: "Locker 121 - 136", start: 120, end: 136 },
+];
 
-const lockerData = [{}];
-// {id: 1, availability: true, user: ""}
+const LOCKERS_URL = "http://localhost:8080/api/lockers";
+const TABLES_URL = "http://localhost:8080/api/tables";
 
-console.log(tableData);
-console.log(lockerData);
-
-const generateData = () => {
-  // console.log("generate...");
-  const n = 40;
-  for (let i = 1; i <= n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    lockerData.push({
-      id: i,
-      availability: avai,
-      user: !avai ? `23520${8000 + i}` : "",
-    });
-  }
-  for (let i = 1; i <= n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    tableData.push({
-      id: i,
-      roomId: 101,
-      type: "single",
-      availability: avai,
-      user: !avai ? `23520${7000 + i}` : "",
-    });
-  }
-  for (let i = n + 1; i <= 2 * n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    tableData.push({
-      id: i,
-      roomId: 102,
-      type: "single",
-      availability: avai,
-      user: !avai ? `23520${7000 + i}` : "",
-    });
-  }
-  for (let i = 2 * n + 1; i <= 3 * n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    tableData.push({
-      id: i,
-      roomId: 201,
-      type: "single",
-      availability: avai,
-      user: !avai ? `23520${7000 + i}` : "",
-    });
-  }
-  for (let i = 3 * n + 1; i <= 4 * n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    tableData.push({
-      id: i,
-      roomId: 202,
-      type: "single",
-      availability: avai,
-      user: !avai ? `23520${7000 + i}` : "",
-    });
-  }
-};
-generateData();
+// console.log(lockerData);
+const NoteElement = () => (
+  <p className="mt-4 text-xs text-gray-500">
+    <span className="text-green-600 font-semibold">Green: Available</span> |{" "}
+    <span className="text-red-600 font-semibold">Red: Occupied</span>
+  </p>
+);
 export default function Home() {
+  const [lockerData, setLockers] = useState([]);
+  const [tableData, setTables] = useState([]);
+  const [roomData, setRooms] = useState([]);
+  const [notification, setNotification] = useState({
+    message: "",
+    type: "" as "success" | "error",
+    isVisible: false,
+  });
+  // fetch lockers data
+  axios
+    .get(LOCKERS_URL)
+    .then((res) => {
+      setLockers(res.data);
+    })
+    .catch((err) => {
+      setNotification({
+        message: "Error fetching lockers data",
+        type: "error",
+        isVisible: true,
+      });
+    });
+  // fetch tables data
+  axios
+    .get(TABLES_URL)
+    .then((res) => {
+      setTables(res.data);
+    })
+    .catch((err) => {
+      setNotification({
+        message: "Error fetching tables data",
+        type: "error",
+        isVisible: true,
+      });
+    });
+  // fetch rooms data
+  axios
+    .get("http://localhost:8080/api/rooms")
+    .then((res) => {
+      setRooms(res.data);
+    })
+    .catch((err) => {
+      setNotification({
+        message: "Error fetching rooms data",
+        type: "error",
+        isVisible: true,
+      });
+    });
+
+  // Process and set the locker data as needed
+
   const getTableMapElement = (table) => {
     // table ID is S:id for single, G:id for group
     const prefix = table.type === "single" ? "S" : "G";
-    const displayId = `${prefix}${table.id}`;
-    const isOccupied = !tableData.find((t) => t.id === table.id)?.availability;
+    const displayId = `${prefix}${table.tableId}`;
+    const isOccupied = !tableData.find((t) => t.tableId === table.tableId)
+      ?.availability;
 
     const bgColor = isOccupied ? "bg-red-100" : "bg-green-100";
     const textColor = isOccupied ? "text-red-800" : "text-green-800";
@@ -113,7 +120,7 @@ export default function Home() {
       >
         {displayId}
         <span className="text-xs font-normal opacity-70 mt-0.5">
-          ({table.type === "single" ? "Desk" : "Table"})
+          ({table.type === "single" ? "Đơn" : "Nhóm"})
         </span>
       </button>
     );
@@ -122,8 +129,8 @@ export default function Home() {
     // this occupied status is from local data
 
     const prefix = "L";
-    const displayId = `${prefix}${locker.id}`;
-    const isOccupied = !lockerData.find((l) => l.id === locker.id)
+    const displayId = `${prefix}${locker.lockerId}`;
+    const isOccupied = !lockerData.find((l) => l.lockerId === locker.lockerId)
       ?.availability;
 
     const bgColor = isOccupied ? "bg-red-100" : "bg-green-100";
@@ -167,20 +174,48 @@ export default function Home() {
 
   useEffect(() => {
     // update table every 1 minutes
-    const interval = setInterval(() => {
-      // TODO:
-      // fetch updated data here if needed
+    const interval = setInterval(async () => {
+      // fetch lockers and tables data
+      try {
+        // console.log("fetcching locker data");
 
-      // path.api.lockers
-      // path.api.tables
+        axios.get(LOCKERS_URL).then((res) => {
+          setLockers(res.data);
+          setNotification({
+            message: "Error fetching lockers data",
+            type: "error",
+            isVisible: true,
+          });
+        });
+        axios.get(TABLES_URL).then((res) => {
+          setTables(res.data);
+          setNotification({
+            message: "Error fetching lockers data",
+            type: "error",
+            isVisible: true,
+          });
+        });
 
-      console.log("Refreshing data...");
-      // For now, we just log to console
+        // Process and set the locker data as needed
+      } catch (error) {
+        setNotification({
+          message: "Error fetching lockers data",
+          type: "error",
+          isVisible: true,
+        });
+        // console.error("Error fetching lockers data:", error);
+      }
     }, 60000); // 60000 ms = 1 minute
     return () => clearInterval(interval);
   }, []);
   return (
     <>
+      <Notification
+        message={notification.message}
+        type={notification.type}
+        isVisible={notification.isVisible}
+      />
+      {/* Work in progress */}
       {/* <Card title="Home" width="w-full max-w-2xl">
         <div className="text-center text-gray-600">
           Home Page - Coming Soon!
@@ -193,21 +228,21 @@ export default function Home() {
         </h1>
         {/* Lockers Section */}
         <h2 className="text-2xl font-bold mb-4 text-gray-700">Locker Status</h2>
-        <div className="grid grid-cols-1 gap-6">
-          <Card title="Lockers" className="lg:col-span-4">
-            <div className="grid grid-cols-4 gap-3 p-4 border border-gray-200 rounded-lg">
-              {lockerData
-                .filter((locker) => locker.id !== undefined)
-                .map((locker) => getLockerElement(locker))}
-            </div>
-            <p className="mt-4 text-xs text-gray-500">
-              <span className="text-green-600 font-semibold">
-                Green: Available
-              </span>{" "}
-              |{" "}
-              <span className="text-red-600 font-semibold">Red: Occupied</span>
-            </p>
-          </Card>
+        <div className="grid grid-cols-1 gap-6 mb-10">
+          {lockerGroups.map((group, index) => (
+            <Card key={index} title={group.title} className="lg:col-span-4">
+              <div
+                className={`grid grid-cols-${
+                  (group.end - group.start) / 4
+                } gap-3 p-4 border border-gray-200 rounded-lg`}
+              >
+                {lockerData
+                  .slice(group.start, group.end)
+                  .map((locker) => getLockerElement(locker))}
+              </div>
+              <NoteElement />
+            </Card>
+          ))}
         </div>
 
         {/* Library Seats Section */}
@@ -216,27 +251,20 @@ export default function Home() {
         </h2>
 
         <div className="grid grid-cols-1 gap-6 mb-10">
-          {RoomList.map((room) => (
+          {roomData.map((room) => (
             <Card
-              key={room.id}
-              title={`Room ${room.id}: ${room.type}`}
+              key={room.roomId}
+              title={`Room ${room.roomId}: ${room.type}`}
               className="block w-full"
             >
-              {/* 4. UPDATED: Use a 4-column grid for the seats within each card */}
-              <div className="grid grid-cols-4 sm:grid-cols-8 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50">
+              {/* Table boxes */}
+              <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-8 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50">
                 {tableData
-                  .filter((table) => table.roomId === room.id)
+                  .filter((table) => table.roomId === room.roomId)
                   .map((table) => getTableMapElement(table))}
               </div>
-              <p className="mt-4 text-xs text-gray-500">
-                <span className="text-green-600 font-semibold">
-                  Green: Available
-                </span>{" "}
-                |{" "}
-                <span className="text-red-600 font-semibold">
-                  Red: Occupied
-                </span>
-              </p>
+
+              <NoteElement />
             </Card>
           ))}
         </div>
