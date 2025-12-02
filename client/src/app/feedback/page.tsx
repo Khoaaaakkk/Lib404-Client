@@ -1,44 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Star, MessageSquare } from "lucide-react";
 import { Card } from "../components/Card";
 import { Input } from "../components/Input";
+import Notification from "../components/Notification";
 import axios from "../..//lib/api/axios";
 import path from "../utils/path";
-
-const Notification = ({
-  message,
-  type,
-  isVisible,
-  onClose,
-}: {
-  message: string;
-  type?: "success" | "error";
-  isVisible: boolean;
-  onClose: () => void;
-}) => {
-  if (!isVisible) return null;
-
-  const typeClasses = {
-    success: "bg-green-100 text-green-800 border-green-400",
-    error: "bg-red-100 text-red-800 border-red-400",
-  };
-
-  return (
-    <div
-      className={`fixed top-4 left-1/2 -translate-x-1/2 p-4 rounded-lg border shadow-lg z-50 transition-all duration-300 ease-in-out w-11/12 md:w-auto max-w-lg ${typeClasses[type]}`}
-      role="alert"
-    >
-      <div className="flex justify-between items-center">
-        <span>{message}</span>
-        <button onClick={onClose} className="ml-4 font-bold">
-          &times;
-        </button>
-      </div>
-    </div>
-  );
-};
 
 // Custom Star Rating Component
 const StarRating = ({
@@ -92,7 +60,7 @@ export default function FeedbackPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState({
     message: "",
-    type: "success",
+    type: "" as "success" | "error",
     isVisible: false,
   });
 
@@ -149,10 +117,6 @@ export default function FeedbackPage() {
     }, 1500);
   };
 
-  const closeNotification = () => {
-    setNotification({ ...notification, isVisible: false });
-  };
-
   return (
     <>
       <Card title="Share Your Feedback">
@@ -160,7 +124,6 @@ export default function FeedbackPage() {
           message={notification.message}
           type={notification.type}
           isVisible={notification.isVisible}
-          onClose={closeNotification}
         />
 
         <p className="text-lg text-gray-500 mb-8 text-center md:text-left">
