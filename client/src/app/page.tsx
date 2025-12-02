@@ -2,7 +2,7 @@
 
 import axios from "../lib/api/axios";
 import { Card } from "./components/Card";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 const RoomList = [
   { id: 101, type: "Standard" },
@@ -14,23 +14,23 @@ const RoomList = [
 const tableData = [{}];
 // { id: 1, roomId: 101, type: "single", availability: false, user: "23520733" },
 
-const lockerData = [{}];
+// let lockerData = [{}];
 // {id: 1, availability: true, user: ""}
-
+const LOCKERS_URL = "http://localhost:8080/api/lockers";
 console.log(tableData);
-console.log(lockerData);
+// console.log(lockerData);
 
 const generateData = () => {
-  // console.log("generate...");
+  //   // console.log("generate...");
   const n = 40;
-  for (let i = 1; i <= n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    lockerData.push({
-      id: i,
-      availability: avai,
-      user: !avai ? `23520${8000 + i}` : "",
-    });
-  }
+  //   for (let i = 1; i <= n; i++) {
+  //     const avai = Math.random() < 0.5 ? true : false;
+  //     lockerData.push({
+  //       id: i,
+  //       availability: avai,
+  //       user: !avai ? `23520${8000 + i}` : "",
+  //     });
+  //   }
   for (let i = 1; i <= n; i++) {
     const avai = Math.random() < 0.5 ? true : false;
     tableData.push({
@@ -41,39 +41,54 @@ const generateData = () => {
       user: !avai ? `23520${7000 + i}` : "",
     });
   }
-  for (let i = n + 1; i <= 2 * n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    tableData.push({
-      id: i,
-      roomId: 102,
-      type: "single",
-      availability: avai,
-      user: !avai ? `23520${7000 + i}` : "",
-    });
-  }
-  for (let i = 2 * n + 1; i <= 3 * n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    tableData.push({
-      id: i,
-      roomId: 201,
-      type: "single",
-      availability: avai,
-      user: !avai ? `23520${7000 + i}` : "",
-    });
-  }
-  for (let i = 3 * n + 1; i <= 4 * n; i++) {
-    const avai = Math.random() < 0.5 ? true : false;
-    tableData.push({
-      id: i,
-      roomId: 202,
-      type: "single",
-      availability: avai,
-      user: !avai ? `23520${7000 + i}` : "",
-    });
-  }
+  //   for (let i = n + 1; i <= 2 * n; i++) {
+  //     const avai = Math.random() < 0.5 ? true : false;
+  //     tableData.push({
+  //       id: i,
+  //       roomId: 102,
+  //       type: "single",
+  //       availability: avai,
+  //       user: !avai ? `23520${7000 + i}` : "",
+  //     });
+  //   }
+  //   for (let i = 2 * n + 1; i <= 3 * n; i++) {
+  //     const avai = Math.random() < 0.5 ? true : false;
+  //     tableData.push({
+  //       id: i,
+  //       roomId: 201,
+  //       type: "single",
+  //       availability: avai,
+  //       user: !avai ? `23520${7000 + i}` : "",
+  //     });
+  //   }
+  //   for (let i = 3 * n + 1; i <= 4 * n; i++) {
+  //     const avai = Math.random() < 0.5 ? true : false;
+  //     tableData.push({
+  //       id: i,
+  //       roomId: 202,
+  //       type: "single",
+  //       availability: avai,
+  //       user: !avai ? `23520${7000 + i}` : "",
+  //     });
+  //   }
 };
 generateData();
 export default function Home() {
+  const [lockerData, setLockers] = useState([]);
+
+  try {
+    console.log("fetcching data");
+
+    axios.get(LOCKERS_URL).then((res) => {
+      setLockers(res.data);
+      console.log("Lockers data fetched:", res.data);
+    });
+
+    // Process and set the locker data as needed
+  } catch (error) {
+    console.error("Error fetching lockers data:", error);
+  }
+
   const getTableMapElement = (table) => {
     // table ID is S:id for single, G:id for group
     const prefix = table.type === "single" ? "S" : "G";
@@ -122,8 +137,8 @@ export default function Home() {
     // this occupied status is from local data
 
     const prefix = "L";
-    const displayId = `${prefix}${locker.id}`;
-    const isOccupied = !lockerData.find((l) => l.id === locker.id)
+    const displayId = `${prefix}${locker.lockerId}`;
+    const isOccupied = !lockerData.find((l) => l.lockerId === locker.lockerId)
       ?.availability;
 
     const bgColor = isOccupied ? "bg-red-100" : "bg-green-100";
@@ -167,10 +182,12 @@ export default function Home() {
 
   useEffect(() => {
     // update table every 1 minutes
-    const interval = setInterval(() => {
+    const interval = setInterval(async () => {
       // TODO:
       // fetch updated data here if needed
+      // const getLockers = async () => {
 
+      // };
       // path.api.lockers
       // path.api.tables
 
@@ -196,11 +213,48 @@ export default function Home() {
         <div className="grid grid-cols-1 gap-6">
           <Card title="Lockers" className="lg:col-span-4">
             {/* Locker box */}
-            <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg">
+            {/* <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg">
+                {lockerData
+                .filter((locker) => locker.lockerId !== undefined)
+                .map((locker) => getLockerElement(locker))}
+            </div> */}
+
+            <h2>Nhóm 1: Khóa L1 - L40</h2>
+            <div className="grid grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg">
               {lockerData
-                .filter((locker) => locker.id !== undefined)
+                .slice(0, 40)
                 .map((locker) => getLockerElement(locker))}
             </div>
+
+            <h2>Nhóm 2: Khóa L41 - L80</h2>
+            <div className="grid grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg">
+              {lockerData
+                .slice(40, 80)
+                .map((locker) => getLockerElement(locker))}
+            </div>
+            <h2>Nhóm 3: Khóa L81 - L120</h2>
+            <div className="grid grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg">
+              {lockerData
+                .slice(80, 120)
+                .map((locker) => getLockerElement(locker))}
+            </div>
+            <h2>Nhóm 4: Khóa L121 - L136</h2>
+            <div className="grid grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg">
+              {lockerData
+                .slice(120, 136)
+                .map((locker) => getLockerElement(locker))}
+            </div>
+
+            <h2>Khóa L121 - L136 (4 cột)</h2>
+            <div
+              className="grid grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg"
+              style={{ gridTemplateColumns: `repeat(${4}, minmax(0, 1fr))` }}
+            >
+              {lockerData
+                .slice(120, 136)
+                .map((locker) => getLockerElement(locker))}
+            </div>
+
             <p className="mt-4 text-xs text-gray-500">
               <span className="text-green-600 font-semibold">
                 Green: Available
