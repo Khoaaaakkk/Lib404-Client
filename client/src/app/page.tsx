@@ -39,44 +39,44 @@ export default function Home() {
     isVisible: false,
   });
   // fetch lockers data
-  axios
-    .get(LOCKERS_URL)
-    .then((res) => {
-      setLockers(res.data);
-    })
-    .catch((err) => {
-      setNotification({
-        message: "Error fetching lockers data",
-        type: "error",
-        isVisible: true,
-      });
-    });
-  // fetch tables data
-  axios
-    .get(TABLES_URL)
-    .then((res) => {
-      setTables(res.data);
-    })
-    .catch((err) => {
-      setNotification({
-        message: "Error fetching tables data",
-        type: "error",
-        isVisible: true,
-      });
-    });
-  // fetch rooms data
-  axios
-    .get("http://localhost:8080/api/rooms")
-    .then((res) => {
-      setRooms(res.data);
-    })
-    .catch((err) => {
-      setNotification({
-        message: "Error fetching rooms data",
-        type: "error",
-        isVisible: true,
-      });
-    });
+  // axios
+  //   .get(LOCKERS_URL)
+  //   .then((res) => {
+  //     setLockers(res.data);
+  //   })
+  //   .catch((err) => {
+  //     setNotification({
+  //       message: "Error fetching lockers data",
+  //       type: "error",
+  //       isVisible: true,
+  //     });
+  //   });
+  // // fetch tables data
+  // axios
+  //   .get(TABLES_URL)
+  //   .then((res) => {
+  //     setTables(res.data);
+  //   })
+  //   .catch((err) => {
+  //     setNotification({
+  //       message: "Error fetching tables data",
+  //       type: "error",
+  //       isVisible: true,
+  //     });
+  //   });
+  // // fetch rooms data
+  // axios
+  //   .get("http://localhost:8080/api/rooms")
+  //   .then((res) => {
+  //     setRooms(res.data);
+  //   })
+  //   .catch((err) => {
+  //     setNotification({
+  //       message: "Error fetching rooms data",
+  //       type: "error",
+  //       isVisible: true,
+  //     });
+  //   });
 
   // Process and set the locker data as needed
 
@@ -163,7 +163,7 @@ export default function Home() {
         disabled={isOccupied}
         title={
           isOccupied
-            ? `L${locker.id} is occupied by ${locker.user}`
+            ? `L${locker.id} is occupied by ${locker.username}`
             : "Click to reserve"
         }
       >
@@ -174,39 +174,48 @@ export default function Home() {
 
   useEffect(() => {
     // update table every 1 minutes
-    const interval = setInterval(async () => {
-      // fetch lockers and tables data
-      try {
-        // console.log("fetcching locker data");
 
-        axios.get(LOCKERS_URL).then((res) => {
-          setLockers(res.data);
-          setNotification({
-            message: "Error fetching lockers data",
-            type: "error",
-            isVisible: true,
-          });
-        });
-        axios.get(TABLES_URL).then((res) => {
-          setTables(res.data);
-          setNotification({
-            message: "Error fetching lockers data",
-            type: "error",
-            isVisible: true,
-          });
-        });
+    // fetch lockers and tables data
+    // try {
+    // console.log("fetcching locker data");
 
-        // Process and set the locker data as needed
-      } catch (error) {
+    axios.get(LOCKERS_URL).then((res) => {
+      setLockers(res.data);
+      setNotification({
+        message: "Error fetching lockers data",
+        type: "error",
+        isVisible: true,
+      });
+    });
+    axios.get(TABLES_URL).then((res) => {
+      setTables(res.data);
+      setNotification({
+        message: "Error fetching lockers data",
+        type: "error",
+        isVisible: true,
+      });
+    });
+    axios
+      .get("http://localhost:8080/api/rooms")
+      .then((res) => {
+        setRooms(res.data);
+      })
+      .catch((err) => {
         setNotification({
-          message: "Error fetching lockers data",
+          message: "Error fetching rooms data",
           type: "error",
           isVisible: true,
         });
-        // console.error("Error fetching lockers data:", error);
-      }
-    }, 60000); // 60000 ms = 1 minute
-    return () => clearInterval(interval);
+      });
+    // Process and set the locker data as needed
+    // } catch (error) {
+    //   setNotification({
+    //     message: "Error fetching lockers data",
+    //     type: "error",
+    //     isVisible: true,
+    //   });
+    //   // console.error("Error fetching lockers data:", error);
+    // }
   }, []);
   return (
     <>
@@ -235,6 +244,7 @@ export default function Home() {
                 className={`grid grid-cols-${
                   (group.end - group.start) / 4
                 } gap-3 p-4 border border-gray-200 rounded-lg`}
+                // className={`grid grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg`}
               >
                 {lockerData
                   .slice(group.start, group.end)
