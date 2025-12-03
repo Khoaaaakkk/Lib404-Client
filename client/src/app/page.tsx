@@ -5,13 +5,6 @@ import { Card } from "./components/Card";
 import Notification from "./components/Notification";
 import { useEffect, useState } from "react";
 
-const RoomList = [
-  { id: 101, type: "Standard" },
-  { id: 102, type: "Silent Study" },
-  { id: 103, type: "Standard" },
-  { id: 104, type: "Silent Study" },
-];
-
 const lockerGroups = [
   { title: "Locker 1 - 40", start: 0, end: 40 },
   { title: "Locker 41 - 80", start: 40, end: 80 },
@@ -38,46 +31,6 @@ export default function Home() {
     type: "" as "success" | "error",
     isVisible: false,
   });
-  // fetch lockers data
-  // axios
-  //   .get(LOCKERS_URL)
-  //   .then((res) => {
-  //     setLockers(res.data);
-  //   })
-  //   .catch((err) => {
-  //     setNotification({
-  //       message: "Error fetching lockers data",
-  //       type: "error",
-  //       isVisible: true,
-  //     });
-  //   });
-  // // fetch tables data
-  // axios
-  //   .get(TABLES_URL)
-  //   .then((res) => {
-  //     setTables(res.data);
-  //   })
-  //   .catch((err) => {
-  //     setNotification({
-  //       message: "Error fetching tables data",
-  //       type: "error",
-  //       isVisible: true,
-  //     });
-  //   });
-  // // fetch rooms data
-  // axios
-  //   .get("http://localhost:8080/api/rooms")
-  //   .then((res) => {
-  //     setRooms(res.data);
-  //   })
-  //   .catch((err) => {
-  //     setNotification({
-  //       message: "Error fetching rooms data",
-  //       type: "error",
-  //       isVisible: true,
-  //     });
-  //   });
-
   // Process and set the locker data as needed
 
   const getTableMapElement = (table) => {
