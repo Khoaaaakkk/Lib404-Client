@@ -3,38 +3,36 @@
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import axios from "@/src/lib/api/axios";
+import Notification from "@/src/app/components/Notification";
+import { Input } from "@/src/app/components/Input";
 // import axios from "axios"; // Uncomment if you have your axios setup ready
 
 const LOCKERS_URL = "http://localhost:8080/api/lockers";
-
-const Countdown = () => {
-  let timeLeft = 100; // seconds
-
-  const timer = setInterval(() => {
-    if (timeLeft <= 0) {
-      clearInterval(timer);
-      // Perform any action after countdown ends, e.g., redirect
-    } else {
-      console.log(`Redirecting in ${timeLeft} seconds...`);
-      timeLeft -= 1;
-    }
-  }, 1000);
-};
+const inputList = [
+  { name: "username", label: "MSSV", placeholder: "Enter your Student ID" },
+  {
+    name: "pin",
+    label: "Security pin (Optional)",
+    placeholder: "Enter your Security Pin",
+  },
+];
 
 export default function LockerRegistration() {
   const router = useRouter();
   const params = useParams();
-  const lockerId = params.id ?? "Locker ID Missing";
   const [isOccupied, setIsOccupied] = useState(false);
   const [formData, setFormData] = useState({
-    lockerId: lockerId,
     pin: "",
     username: "",
-    time: "",
+    time: 30,
   });
-
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState(null); // { type: 'success' | 'error', text: '' }
+  const [notification, setNotification] = useState({
+    message: "",
+    type: "" as "success" | "error",
+    isVisible: false,
+  });
+  const lockerId = params.id?.slice(1); // e.g., 'L10' -> '10'
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -44,45 +42,56 @@ export default function LockerRegistration() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsLoading(true);
-    setMessage(null);
+    setNotification((prev) => ({ ...prev, isVisible: false }));
     console.log(formData);
 
     // Basic validation
-    if (!formData.username || !formData.lockerId) {
-      setMessage({ type: "error", text: "Please enter your Student ID." });
+    if (!formData.username || !lockerId) {
+      // no input error case
+      setNotification({
+        message: "Please enter your Student ID.",
+        type: "error",
+        isVisible: true,
+      });
       setIsLoading(false);
       return;
     }
 
-    const lockerId = formData.lockerId.slice(1); // Remove the 'L' prefix
-
     try {
-      //TODO: call table registration API here
-      // --- API CALL LOGIC HERE ---
       console.log("Submitting form data:", formData);
 
       if (isOccupied) {
-        // Cancelation logic
+        // call CANCELLATION logic
+        // input: lockerId (param), username, pin
+        // output: success/fail message
+
         await axios
           .get(
             `${LOCKERS_URL}/${lockerId}/clear`
-            // { pin: formData.pin }
+            // { username: formData.username ,
+            // pin: formData.pin }
           )
           .then((res) => {
             console.log(res.data);
           });
         console.log("Submitting cancelation for form data:", formData);
-        setMessage({
+        setNotification({
+          message: `Successfully canceled Locker ${lockerId}!`,
           type: "success",
-          text: `Successfully canceled Locker ${lockerId} for PIN ${formData.pin}!`,
+          isVisible: true,
         });
         setIsOccupied(false);
         setIsLoading(false);
         return;
       } else {
-        // Reservation logic
+        // call RESERVATION logic
+        // input: lockerId (param), username, pin
+        // output: success/fail message
         await axios
-          .put(`${LOCKERS_URL}/${lockerId}`, { username: formData.username })
+          .put(`${LOCKERS_URL}/${lockerId}`, {
+            username: formData.username,
+            pin: formData.pin,
+          })
           .then((res) => {
             console.log("successfully reserved");
             setIsOccupied(true);
@@ -91,12 +100,12 @@ export default function LockerRegistration() {
       }
 
       // Simulating API delay for demo
-      await new Promise((resolve) => setTimeout(resolve, 1500));
 
       // Success handling
-      setMessage({
+      setNotification({
+        message: `Successfully registered Locker ${lockerId}!`,
         type: "success",
-        text: `Successfully registered Locker ${lockerId} for MSSV ${formData.username}!`,
+        isVisible: true,
       });
 
       // Optional: Redirect after short delay
@@ -106,18 +115,18 @@ export default function LockerRegistration() {
     } catch (error) {
       // In a real app, check error.response.data for specific error messages
       console.error("Registration API Error:", error);
-      setMessage({
+      setNotification({
+        message: "Registration failed. Please check your MSSV and try again.",
         type: "error",
-        text: "Registration failed. Please check your MSSV and try again.",
+        isVisible: true,
       });
     } finally {
       setIsLoading(false);
     }
   };
-
   // 2. On mount, try to get the username/MSSV from localStorage
   useEffect(() => {
-    // Check if the component is mounted on the client before accessing localStorage
+    // Pre-fill username from localStorage if user is logged in
     if (typeof window !== "undefined") {
       const storedUsername = localStorage.getItem("username");
       if (storedUsername) {
@@ -127,26 +136,37 @@ export default function LockerRegistration() {
 
     const checkLockerStatus = async () => {
       try {
-        console.log("lcoker checking");
-        console.log(`${LOCKERS_URL}/${formData.lockerId.slice(1)}`);
+        console.log("locker checking");
+        console.log(`${LOCKERS_URL}/${lockerId}`); // Remove 'L' prefix
 
-        await axios
-          .get(`${LOCKERS_URL}/${formData.lockerId.slice(1)}`)
-          .then((res) => {
-            console.log(res.data);
-            setIsOccupied(!res.data.availability);
-            // console.log(isOccupied);
-          });
+        await axios.get(`${LOCKERS_URL}/${lockerId}`).then((res) => {
+          console.log("RESPONSE:");
+
+          console.log(res.data);
+          setIsOccupied(!res.data.availability);
+          // console.log(isOccupied);
+        });
       } catch (error) {
         console.error("Error checking locker status:", error);
       }
     };
 
     checkLockerStatus();
-  }, [lockerId, isOccupied]);
+  }, [isOccupied, lockerId]);
 
+  // Auto-hide message after 30 seconds
+  useEffect(() => {
+    setTimeout(() => {
+      setNotification((prev) => ({ ...prev, isVisible: false }));
+    }, 30000);
+  }, [notification.isVisible]);
   return (
     <>
+      <Notification
+        message={notification.message}
+        type={notification.type}
+        isVisible={notification.isVisible}
+      />
       <div className="flex min-h-screen items-center justify-center font-sans bg-gray-100 p-4">
         <div className="w-full max-w-md bg-white rounded-xl shadow-xl p-8 border border-gray-100">
           <h1 className="text-2xl font-bold text-center text-gray-800 mb-2">
@@ -154,22 +174,11 @@ export default function LockerRegistration() {
           </h1>
           <p className="text-center text-gray-500 mb-8 text-sm">
             Verify your details to reserve Locker:{" "}
-            <span className="font-semibold text-gray-700">{lockerId}</span>
+            <span className="font-semibold text-gray-700">L{lockerId}</span>
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Success/Error Message Banner */}
-            {message && (
-              <div
-                className={`p-3 rounded-lg text-sm text-center font-medium ${
-                  message.type === "success"
-                    ? "bg-green-100 text-green-700"
-                    : "bg-red-100 text-red-700"
-                }`}
-              >
-                {message.text}
-              </div>
-            )}
 
             {/* Input 1: Locker ID (Read-only) */}
             <div>
@@ -179,7 +188,7 @@ export default function LockerRegistration() {
               <input
                 type="text"
                 name="lockerId"
-                value={formData.lockerId}
+                value={`L${lockerId}`}
                 readOnly
                 className="block w-full rounded-lg border border-gray-300 bg-gray-100 px-4 py-2 text-gray-500 cursor-not-allowed font-mono focus:outline-none"
               />
@@ -188,63 +197,22 @@ export default function LockerRegistration() {
               </p>
             </div>
 
-            {/* Input x: nhập giờ muon đặt */}
-            <div>
-              <label
-                htmlFor="time"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Time to reserve (in minutes)
-              </label>
-              <input
-                id="time"
-                type="number"
-                name="time"
-                value={formData.time}
-                onChange={handleChange}
-                required
-                placeholder="Min 30 minutes"
-                className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
-              />
-            </div>
-
             {/* Input 2: MSSV (Editable, pre-filled) */}
-            <div>
-              <label
-                htmlFor="username"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Student ID (MSSV)
-              </label>
-              <input
-                id="username"
-                type="text"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                required
-                placeholder="Enter your Student ID"
-                className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
-              />
-            </div>
-            {/* Input 3: pin (Editable, pre-filled) */}
-            <div>
-              <label
-                htmlFor="pin"
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                Security pin (Optional)
-              </label>
-              <input
-                id="pin"
-                type="text"
-                name="pin"
-                value={formData.pin}
-                onChange={handleChange}
-                placeholder="Enter your Security pin"
-                className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
-              />
-            </div>
+            {inputList.map((input) => (
+              <div key={input.name}>
+                <Input
+                  label={input.label}
+                  name={input.name}
+                  value={formData[input.name]}
+                  type={input.name === "pin" ? "password" : "text"}
+                  onChange={handleChange}
+                  required={input.name === "username"}
+                  placeholder={`Enter your ${input.label}`}
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
+                />
+              </div>
+            ))}
+
             {/* Buttons */}
             {/* Submit button */}
             <div className="flex flex-col gap-3 mt-8">
@@ -267,13 +235,13 @@ export default function LockerRegistration() {
                   : "Confirm Reservation"}
               </button>
 
-              {/* Cancel button */}
+              {/* back to home button */}
               <button
                 type="button"
-                onClick={() => router.back()}
+                onClick={() => router.push("/")}
                 className="w-full py-2.5 rounded-lg font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-800 transition duration-150 ease-in-out"
               >
-                Cancel
+                Back to home
               </button>
             </div>
           </form>
