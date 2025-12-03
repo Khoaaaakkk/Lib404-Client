@@ -104,7 +104,7 @@ export default function Home() {
     return (
       <button
         type="button"
-        key={locker.id} // Use the numerical ID as the key
+        key={locker.lockerId} // Use the numerical ID as the key
         onClick={handleClick}
         className={`w-10 h-10 aspect-square flex items-center justify-center text-sm font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200
                           ${bgColor} ${textColor}
@@ -113,10 +113,10 @@ export default function Home() {
                               ? "cursor-not-allowed opacity-70"
                               : "hover:bg-green-200 active:shadow-inner"
                           }`}
-        disabled={isOccupied}
+        // disabled={isOccupied}
         title={
           isOccupied
-            ? `L${locker.id} is occupied by ${locker.username}`
+            ? `L${locker.lockerId} is occupied by ${locker.username}`
             : "Click to reserve"
         }
       >
@@ -126,12 +126,6 @@ export default function Home() {
   };
 
   useEffect(() => {
-    // update table every 1 minutes
-
-    // fetch lockers and tables data
-    // try {
-    // console.log("fetcching locker data");
-
     axios.get(LOCKERS_URL).then((res) => {
       setLockers(res.data);
       setNotification({
