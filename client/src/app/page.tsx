@@ -67,7 +67,7 @@ export default function Home() {
         disabled={isOccupied} // Disable if already occupied
         title={
           isOccupied
-            ? `${displayId} is occupied by ${table.user}`
+            ? `${displayId} is occupied by ${table.username}`
             : `Click to reserve ${displayId}`
         }
       >
