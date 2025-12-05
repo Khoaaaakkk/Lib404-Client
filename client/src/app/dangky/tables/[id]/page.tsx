@@ -19,19 +19,28 @@ export default function TableRegistration() {
     time: 30,
   });
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState(null); // { type: 'success' | 'error', text: '' }
-  const tableId = params.id?.slice(1); // e.g., 'T10' -> '10'
+  const [message, setMessage] = useState({ type: "", text: "" }); // { type: 'success' | 'error', text: '' }
 
-  const handleChange = (e) => {
+  // 2. On mount, try to get the username/MSSV from localStorage
+  useEffect(() => {
+    // Check if the component is mounted on the client before accessing localStorage
+    if (typeof window !== "undefined") {
+      const storedUsername = localStorage.getItem("username");
+      if (storedUsername) {
+        setFormData((prev) => ({ ...prev, mssv: storedUsername }));
+      }
+    }
+  }, []);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    setMessage(null);
-    console.log(formData);
+    setMessage({ type: "", text: "" });
 
     // Basic validation
     if (!formData.username || !tableId) {

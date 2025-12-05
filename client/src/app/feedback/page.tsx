@@ -64,7 +64,7 @@ export default function FeedbackPage() {
     isVisible: false,
   });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
 

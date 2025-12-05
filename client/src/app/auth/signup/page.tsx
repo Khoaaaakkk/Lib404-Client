@@ -58,7 +58,7 @@ export default function SignUp() {
   const [err, setErr] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErr(false);
 
@@ -115,21 +115,21 @@ export default function SignUp() {
       }
     } catch (err) {
       console.error("Signup failed:", err);
-      if (err?.response?.status === 409) {
-        setErrMsg("Username already taken");
-        setErr(true);
-      } else if (err?.response?.status === 410) {
-        setErrMsg("Email already registered");
-        setErr(true);
-      } else if (err?.message) {
-        setErrMsg(err.message);
-        setErr(true);
-      }
+      // if (err?.response?.status === 409) {
+      //   setErrMsg("Username already taken");
+      //   setErr(true);
+      // } else if (err?.response?.status === 410) {
+      //   setErrMsg("Email already registered");
+      //   setErr(true);
+      // } else if (err?.message) {
+      //   setErrMsg(err.message);
+      //   setErr(true);
+      // }
       // no response from server check server status
-      else {
-        setErrMsg("No Server Response!");
-        setErr(true);
-      }
+      // else {
+      setErrMsg("No Server Response!");
+      setErr(true);
+      // }
 
       // // its either wrong password or username (for "security" purposes)
       // if (err?.message) {
@@ -145,7 +145,7 @@ export default function SignUp() {
       // handle error (e.g., display error message)
     }
   };
-  const handleChange = async (e) => {
+  const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     await setForm({
       ...form,
       [e.target.name]: e.target.value,
@@ -162,7 +162,7 @@ export default function SignUp() {
   return (
     <>
       {/* <div className="auth-box rounded-xl bg-white p-10 shadow-xl w-full max-w-sm"> */}
-      <Card title="Create Your Account" width="w-full max-w-sm">
+      <Card title="Create Your Account" className="w-full max-w-sm">
         <form id="login-form" className="form-box" onSubmit={handleSubmit}>
           {/* Error/ Success Messages */}
 

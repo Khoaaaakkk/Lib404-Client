@@ -27,22 +27,17 @@ export default function LockerRegistration() {
     time: 30,
   });
   const [isLoading, setIsLoading] = useState(false);
-  const [notification, setNotification] = useState({
-    message: "",
-    type: "" as "success" | "error",
-    isVisible: false,
-  });
-  const lockerId = params.id?.slice(1); // e.g., 'L10' -> '10'
+  const [message, setMessage] = useState({ type: "", text: "" }); // { type: 'success' | 'error', text: '' }
 
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    setNotification((prev) => ({ ...prev, isVisible: false }));
+    setMessage({ type: "", text: "" });
     console.log(formData);
 
     // Basic validation
