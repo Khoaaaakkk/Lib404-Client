@@ -156,20 +156,6 @@ export default function Home() {
   };
 
   useEffect(() => {
-<<<<<<< Updated upstream
-    // update table every 1 minutes
-
-    // fetch lockers and tables data
-    // try {
-    // console.log("fetcching locker data");
-
-    axios.get(LOCKERS_URL).then((res) => {
-      setLockers(res.data);
-      setNotification({
-        message: "Error fetching lockers data",
-        type: "error",
-        isVisible: true,
-=======
     axios
       .get(LOCKERS_URL)
       .then((res) => {
@@ -186,7 +172,6 @@ export default function Home() {
           type: "error",
           isVisible: true,
         });
->>>>>>> Stashed changes
       });
     axios
       .get(TABLES_URL)
