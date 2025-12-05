@@ -20,7 +20,7 @@ export default function TableRegistration() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState(null); // { type: 'success' | 'error', text: '' }
+  const [message, setMessage] = useState({ type: "", text: "" }); // { type: 'success' | 'error', text: '' }
 
   // 2. On mount, try to get the username/MSSV from localStorage
   useEffect(() => {
@@ -33,15 +33,15 @@ export default function TableRegistration() {
     }
   }, []);
 
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
-    setMessage(null);
+    setMessage({ type: "", text: "" });
 
     // Basic validation
     if (!formData.mssv || !formData.tableId) {

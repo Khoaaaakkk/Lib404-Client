@@ -17,14 +17,18 @@ const Notification = ({
   };
   return (
     <div
-      className={`fixed top-4 left-1/2 -translate-x-1/2 p-4 rounded-lg border shadow-lg z-50 transition-all duration-300 ease-in-out w-11/12 md:w-auto max-w-lg ${typeClasses[type]}`}
+      className={`fixed top-4 left-1/2 -translate-x-1/2 p-4 rounded-lg border shadow-lg z-50 transition-all duration-300 ease-in-out w-11/12 md:w-auto max-w-lg ${
+        type === "success" ? typeClasses.success : typeClasses.error
+      }`}
       role="alert"
     >
       <div className="flex justify-between items-center">
         <span>{message}</span>
         <button
           onClick={() => {
-            document.querySelector("div[role='alert']").className = "hidden";
+            document
+              .querySelector("div[role='alert']")
+              ?.classList.add("hidden");
           }}
           className="ml-4 font-bold"
         >

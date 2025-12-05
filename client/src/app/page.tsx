@@ -12,6 +12,23 @@ const lockerGroups = [
   { title: "Locker 121 - 136", start: 120, end: 136 },
 ];
 
+const TableSchema = {
+  tableId: 0,
+  roomId: 0,
+  type: "single", // "single" or "group"
+  availability: true,
+  username: "", // username of the person who booked it
+};
+const RoomSchema = {
+  roomId: 0,
+  type: "standard", // "standard", "computer", etc.
+};
+const LockerSchema = {
+  lockerId: 0,
+  availability: true,
+  username: "", // username of the person who booked it
+};
+
 const LOCKERS_URL = "http://localhost:8080/api/lockers";
 const TABLES_URL = "http://localhost:8080/api/tables";
 
@@ -23,9 +40,9 @@ const NoteElement = () => (
   </p>
 );
 export default function Home() {
-  const [lockerData, setLockers] = useState([]);
-  const [tableData, setTables] = useState([]);
-  const [roomData, setRooms] = useState([]);
+  const [lockerData, setLockers] = useState([LockerSchema]);
+  const [tableData, setTables] = useState([TableSchema]);
+  const [roomData, setRooms] = useState([RoomSchema]);
   const [notification, setNotification] = useState({
     message: "",
     type: "" as "success" | "error",
@@ -33,15 +50,28 @@ export default function Home() {
   });
   // Process and set the locker data as needed
 
-  const getTableMapElement = (table) => {
+  const getTableMapElement = (table: typeof TableSchema) => {
     // table ID is S:id for single, G:id for group
     const prefix = table.type === "single" ? "S" : "G";
     const displayId = `${prefix}${table.tableId}`;
     const isOccupied = !tableData.find((t) => t.tableId === table.tableId)
       ?.availability;
 
-    const bgColor = isOccupied ? "bg-red-100" : "bg-green-100";
-    const textColor = isOccupied ? "text-red-800" : "text-green-800";
+    const getColorByYear = () => {
+      const YEAR = 2005;
+      const currentYear = new Date().getFullYear();
+      const yearDiff = currentYear - YEAR; // Assuming tableId encodes year in last two digits
+      if (yearDiff <= 3) {
+        return "bg-blue-100 text-blue-800"; // Freshmen
+      } else if (yearDiff === 4) {
+        return "bg-yellow-100 text-yellow-800"; // Seniors
+      } else {
+        return "bg-gray-100 text-gray-800"; // Seniors and others
+      }
+    };
+
+    const color = isOccupied ? getColorByYear() : "bg-green-100 text-green-800";
+    // const textColor = isOccupied ? "bg-red-100 text-red-800" : "";
 
     const handleClick = async () => {
       // check if occupied by fetch data
@@ -55,10 +85,10 @@ export default function Home() {
     return (
       <button
         type="button"
-        key={table.id} // Use the numerical ID as the key
+        key={table.tableId} // Use the numerical ID as the key
         onClick={handleClick}
         className={`w-full aspect-square flex flex-col items-center justify-center text-xs font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 p-1
-                          ${bgColor} ${textColor}
+                          ${color} 
                           ${
                             isOccupied
                               ? "cursor-not-allowed opacity-70"
@@ -78,7 +108,7 @@ export default function Home() {
       </button>
     );
   };
-  const getLockerElement = (locker) => {
+  const getLockerElement = (locker: typeof LockerSchema) => {
     // this occupied status is from local data
 
     const prefix = "L";
@@ -126,6 +156,7 @@ export default function Home() {
   };
 
   useEffect(() => {
+<<<<<<< Updated upstream
     // update table every 1 minutes
 
     // fetch lockers and tables data
@@ -138,20 +169,51 @@ export default function Home() {
         message: "Error fetching lockers data",
         type: "error",
         isVisible: true,
+=======
+    axios
+      .get(LOCKERS_URL)
+      .then((res) => {
+        setLockers(res.data);
+        setNotification({
+          message: "Successfully fetched lockers data",
+          type: "success",
+          isVisible: true,
+        });
+      })
+      .catch((err) => {
+        setNotification({
+          message: "Error fetching lockers data",
+          type: "error",
+          isVisible: true,
+        });
+>>>>>>> Stashed changes
       });
-    });
-    axios.get(TABLES_URL).then((res) => {
-      setTables(res.data);
-      setNotification({
-        message: "Error fetching lockers data",
-        type: "error",
-        isVisible: true,
+    axios
+      .get(TABLES_URL)
+      .then((res) => {
+        setTables(res.data);
+        setNotification({
+          message: "Successfully fetched tables data",
+          type: "success",
+          isVisible: true,
+        });
+      })
+      .catch((err) => {
+        setNotification({
+          message: "Error fetching tables data",
+          type: "error",
+          isVisible: true,
+        });
       });
-    });
     axios
       .get("http://localhost:8080/api/rooms")
       .then((res) => {
         setRooms(res.data);
+        setNotification({
+          message: "Successfully fetched rooms data",
+          type: "success",
+          isVisible: true,
+        });
       })
       .catch((err) => {
         setNotification({
@@ -170,6 +232,15 @@ export default function Home() {
     //   // console.error("Error fetching lockers data:", error);
     // }
   }, []);
+  useEffect(() => {
+    if (notification.isVisible) {
+      const timer = setTimeout(() => {
+        setNotification((prev) => ({ ...prev, isVisible: false }));
+      }, 10000); // Hide after 10 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [notification.isVisible]);
+
   return (
     <>
       <Notification
@@ -178,7 +249,7 @@ export default function Home() {
         isVisible={notification.isVisible}
       />
       {/* Work in progress */}
-      {/* <Card title="Home" width="w-full max-w-2xl">
+      {/* <Card title="Home" className="w-full max-w-2xl">
         <div className="text-center text-gray-600">
           Home Page - Coming Soon!
         </div>

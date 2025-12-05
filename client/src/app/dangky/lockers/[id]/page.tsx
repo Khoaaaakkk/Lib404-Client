@@ -20,8 +20,9 @@ export default function LockerRegistration() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
-  const [message, setMessage] = useState(null); // { type: 'success' | 'error', text: '' }
+  const [message, setMessage] = useState({ type: "", text: "" }); // { type: 'success' | 'error', text: '' }
 
+<<<<<<< Updated upstream
   // 2. On mount, try to get the username/MSSV from localStorage
   useEffect(() => {
     // Check if the component is mounted on the client before accessing localStorage
@@ -34,14 +35,22 @@ export default function LockerRegistration() {
   }, []);
 
   const handleChange = (e) => {
+=======
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+>>>>>>> Stashed changes
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
+<<<<<<< Updated upstream
     setMessage(null);
+=======
+    setMessage({ type: "", text: "" });
+    console.log(formData);
+>>>>>>> Stashed changes
 
     // Basic validation
     if (!formData.mssv || !formData.lockerId) {

@@ -40,7 +40,7 @@ export default function Home() {
   const [err, setErr] = useState(false);
   const [success, setSuccess] = useState(false);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     // console.log(form) // log form data for testing
@@ -81,7 +81,7 @@ export default function Home() {
       // }
       // its either wrong password or username (for "security" purposes)
       // else
-      if (err?.response?.status === 400) {
+      if (err === 400) {
         setErrMsg("Wrong username or password");
         setErr(true);
       }
@@ -93,7 +93,7 @@ export default function Home() {
     }
   };
 
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({
       ...form,
       [e.target.name]: e.target.value,
@@ -110,7 +110,7 @@ export default function Home() {
   return (
     <>
       {/* <div className="form-container rounded-xl bg-white p-10 shadow-xl w-full max-w-sm"> */}
-      <Card title="Login" width="w-full max-w-sm">
+      <Card title="Login" className="w-full max-w-sm">
         <form id="login-form" onSubmit={handleSubmit}>
           {/* Error/ Success Messages */}
           {success ? (
