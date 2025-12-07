@@ -44,7 +44,24 @@ export default function TableRegistration() {
   const [isPageLoading, setIsPageLoading] = useState(true);
 
   // 2. On mount, try to get the username/MSSV from localStorage
+  const getTableStatus = async () => {
+    try {
+      console.log("table checking");
+      console.log(`${TABLES_URL}/${tableId}`); // Remove 'T' prefix
 
+      await axios.get(`${TABLES_URL}/${tableId}`).then((res) => {
+        // console.log("RESPONSE:");
+
+        // console.log(res.data);
+        setTable(res.data);
+        setIsOccupied(!res.data.availability);
+        setPrefix(res.data.type == "single" ? "S" : "G");
+        // console.log(isOccupied);
+      });
+    } catch (error) {
+      console.error("Error checking table status:", error);
+    }
+  };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -129,20 +146,31 @@ export default function TableRegistration() {
   };
 
   const onExpired = async () => {
-    await axios
-      .delete(
-        `${TABLES_URL}/${tableId}/clear`
-        // TODO: add body
-        //,  { pin: formData.pin }
-      )
-      .then((res) => {
-        console.log(res.data);
-        setTable(res.data);
+    await getTableStatus().then(() => {
+      setTimeout(() => {
         setIsOccupied(false);
-        alert("Your table session has ended.");
-      });
-    console.log("session ended");
-    alert("Your table session has ended.");
+      }, 2000);
+      setNotification({
+        message: `Your reservation for Table ${prefix}${tableId} has expired.`,
+        type: "error",
+        isVisible: true,
+      }); // If already not occupied, do nothing
+    });
+
+    // await axios
+    //   .delete(
+    //     `${TABLES_URL}/${tableId}/clear`
+    //     // TODO: add body
+    //     //,  { pin: formData.pin }
+    //   )
+    //   .then((res) => {
+    //     console.log(res.data);
+    //     setTable(res.data);
+    //     setIsOccupied(false);
+    //     alert("Your table session has ended.");
+    //   });
+    // console.log("session ended");
+    // alert("Your table session has ended.");
 
     // setIsOccupied(false);
   };
@@ -163,26 +191,8 @@ export default function TableRegistration() {
   }, [tableId]);
 
   useEffect(() => {
-    const checkLockerStatus = async () => {
-      try {
-        console.log("locker checking");
-        console.log(`${TABLES_URL}/${tableId}`); // Remove 'T' prefix
-
-        await axios.get(`${TABLES_URL}/${tableId}`).then((res) => {
-          console.log("RESPONSE:");
-
-          console.log(res.data);
-          setTable(res.data);
-          setIsOccupied(!res.data.availability);
-          setPrefix(res.data.type == "single" ? "S" : "G");
-          // console.log(isOccupied);
-        });
-      } catch (error) {
-        console.error("Error checking locker status:", error);
-      }
-    };
-
-    checkLockerStatus();
+    getTableStatus();
+    // console.log(isOccupied);
   }, [isOccupied, tableId, prefix]);
 
   // Auto-hide message after 10 seconds
