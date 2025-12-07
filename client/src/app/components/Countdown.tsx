@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Card } from "./Card";
+import Loading from "./Loading";
 
 interface TimeRemaining {
   days: number;
@@ -98,12 +99,13 @@ const Countdown = ({
 
   if (expired) {
     return (
-      <div className="py-8">
-        <p className="text-2xl font-bold text-red-600 mb-2">
-          Countdown Finished!
-        </p>
-        <p className="text-gray-600">The target time has been reached.</p>
-      </div>
+      <Loading text="Waiting for response..." />
+      // <div className="py-8">
+      //   <p className="text-2xl font-bold text-red-600 mb-2">
+      //     Countdown Finished!
+      //   </p>
+      //   <p className="text-gray-600">The target time has been reached.</p>
+      // </div>
     );
   }
 
