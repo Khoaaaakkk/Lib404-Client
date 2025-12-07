@@ -333,24 +333,41 @@ export default function Home() {
                   </Card>
                 ))
               : // Show actual data when loaded
-                lockerGroups.map((group, index) => (
-                  <Card
-                    key={index}
-                    title={group.title}
-                    className="lg:col-span-4"
-                  >
-                    <div
-                      className={`grid grid-cols-${
-                        (group.end - group.start) / 4
-                      } gap-3 p-4 border border-gray-200 rounded-lg`}
+                lockerGroups.map((group, index) => {
+                  const itemCount = group.end - group.start;
+                  const cols = itemCount / 4; // Calculate columns for 4 rows
+
+                  // Map column count to Tailwind classes
+                  const gridColsClass =
+                    cols === 10
+                      ? "grid-cols-10"
+                      : cols === 4
+                      ? "grid-cols-4"
+                      : cols === 8
+                      ? "grid-cols-8"
+                      : cols === 6
+                      ? "grid-cols-6"
+                      : cols === 5
+                      ? "grid-cols-5"
+                      : `grid-cols-${cols}`; // fallback for other values
+
+                  return (
+                    <Card
+                      key={index}
+                      title={group.title}
+                      className="lg:col-span-4"
                     >
-                      {lockerData
-                        .slice(group.start, group.end)
-                        .map((locker) => getLockerElement(locker))}
-                    </div>
-                    <NoteElement />
-                  </Card>
-                ))}
+                      <div
+                        className={`grid ${gridColsClass} gap-3 p-4 border border-gray-200 rounded-lg`}
+                      >
+                        {lockerData
+                          .slice(group.start, group.end)
+                          .map((locker) => getLockerElement(locker))}
+                      </div>
+                      <NoteElement />
+                    </Card>
+                  );
+                })}
           </div>
 
           {/* Library Seats Section */}
