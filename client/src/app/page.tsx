@@ -1,9 +1,31 @@
 "use client";
 
 import axios from "../lib/api/axios";
-import { Card } from "./components/Card";
-import Notification from "./components/Notification";
 import { useEffect, useState } from "react";
+import { Card } from "./components/Card";
+import { StickyCard } from "./components/StickyCard";
+import Notification from "./components/Notification";
+import { SkeletonLoading } from "./components/Loading";
+
+const LOCKERS_URL = "http://localhost:8080/api/lockers";
+const TABLES_URL = "http://localhost:8080/api/tables";
+
+type TableSchema = {
+  tableId: number;
+  roomId: number;
+  type: "single"; // "single" or "group"
+  availability: boolean;
+  username: string; // username of the person who booked it / MSSV
+};
+type RoomSchema = {
+  roomId: number;
+  type: "standard"; // "standard", "silent", etc.
+};
+type LockerSchema = {
+  lockerId: number;
+  availability: boolean;
+  username: string; // username of the person who booked it / MSSV
+};
 
 const lockerGroups = [
   { title: "Locker 1 - 40", start: 0, end: 40 },
@@ -11,74 +33,175 @@ const lockerGroups = [
   { title: "Locker 81 - 120", start: 80, end: 120 },
   { title: "Locker 121 - 136", start: 120, end: 136 },
 ];
+const featuresGroup = [{ type: "Lockers" }, { type: "Tables" }];
 
-const TableSchema = {
-  tableId: 0,
-  roomId: 0,
-  type: "single", // "single" or "group"
-  availability: true,
-  username: "", // username of the person who booked it
-};
-const RoomSchema = {
-  roomId: 0,
-  type: "standard", // "standard", "computer", etc.
-};
-const LockerSchema = {
-  lockerId: 0,
-  availability: true,
-  username: "", // username of the person who booked it
+// get academic year from student id
+const currentYear = new Date().getFullYear(); // 25
+const academicYear = (year: number) => {
+  return currentYear - year - 2004; // khoa 2352xxxx -> K18
 };
 
-const LOCKERS_URL = "http://localhost:8080/api/lockers";
-const TABLES_URL = "http://localhost:8080/api/tables";
+const legendInfo = [
+  { color: "green", meaning: "Available" },
+  { color: "red", meaning: "Occupied" },
+  {
+    color: "blue",
+    meaning: `Freshmen (Year 1) (K${academicYear(1)})`,
+  },
+  {
+    color: "orange",
+    meaning: `Sophomores (Year 2) (K${academicYear(2)})`,
+  },
+  {
+    color: "red",
+    meaning: `Juniors (Year 3) (K${academicYear(3)})`,
+  },
+  {
+    color: "purple",
+    meaning: `Seniors (Year 4+) (K${academicYear(4)}) / Others`,
+  },
+];
 
-// console.log(lockerData);
 const NoteElement = () => (
   <p className="mt-4 text-xs text-gray-500">
     <span className="text-green-600 font-semibold">Green: Available</span> |{" "}
     <span className="text-red-600 font-semibold">Red: Occupied</span>
   </p>
 );
+
 export default function Home() {
-  const [lockerData, setLockers] = useState([LockerSchema]);
-  const [tableData, setTables] = useState([TableSchema]);
-  const [roomData, setRooms] = useState([RoomSchema]);
+  const [lockerData, setLockers] = useState<LockerSchema[]>([]);
+  const [tableData, setTables] = useState<TableSchema[]>([]);
+  const [roomData, setRooms] = useState<RoomSchema[]>([]);
   const [notification, setNotification] = useState({
     message: "",
     type: "" as "success" | "error",
     isVisible: false,
   });
-  // Process and set the locker data as needed
+  const [isLoadingLockers, setIsLoadingLockers] = useState(true);
+  const [isLoadingTables, setIsLoadingTables] = useState(true);
+  const [isLoadingRooms, setIsLoadingRooms] = useState(true);
 
-  const getTableMapElement = (table: typeof TableSchema) => {
+  const lockerCount = lockerData.length;
+  const tableCount = tableData.length;
+  const lockerAvailableCount = lockerData.filter((l) => l.availability).length;
+  const tableAvailableCount = tableData.filter((t) => t.availability).length;
+
+  const fetchPageData = async () => {
+    axios
+      .get(LOCKERS_URL)
+      .then((res) => {
+        setLockers(res.data);
+        setNotification({
+          message: "Successfully fetched lockers data",
+          type: "success",
+          isVisible: true,
+        });
+        setIsLoadingLockers(false);
+      })
+      .catch(() => {
+        setNotification({
+          message: "Error fetching lockers data",
+          type: "error",
+          isVisible: true,
+        });
+      });
+
+    axios
+      .get(TABLES_URL)
+      .then((res) => {
+        setTables(res.data);
+        setNotification({
+          message: "Successfully fetched tables data",
+          type: "success",
+          isVisible: true,
+        });
+        setIsLoadingTables(false);
+      })
+      .catch(() => {
+        setNotification({
+          message: "Error fetching tables data",
+          type: "error",
+          isVisible: true,
+        });
+      });
+
+    axios
+      .get("http://localhost:8080/api/rooms")
+      .then((res) => {
+        setRooms(res.data);
+        setNotification({
+          message: "Successfully fetched rooms data",
+          type: "success",
+          isVisible: true,
+        });
+        setIsLoadingRooms(false);
+      })
+      .catch(() => {
+        setNotification({
+          message: "Error fetching rooms data",
+          type: "error",
+          isVisible: true,
+        });
+      });
+  };
+  // Process and set the locker data as needed
+  const getColorByYear = (username: string, isOccupied: boolean) => {
+    if (!isOccupied) return "bg-green-100 text-green-800 hover:bg-green-200"; // Available tables are green
+    // Determine color based on year encoded in tableId
+    // Nam nhất (Freshmen): Blue
+    // Năm hai (Sophomores): Orange
+    // Năm ba (Juniors): Red
+    // Năm tư+ (Seniors) / others: Purple
+    // calculate year diff =current year - 1999 - first two digits of tableId  // e.g., 2352xxxx -> 2025 (current year) - 1999 - 23 = 3 (Junior)
+    // const currentYear = new Date().getFullYear();
+    // console.log("int year should be: ", parseInt(username.slice(0, 2)));
+
+    const academicYear = currentYear - 1999 - parseInt(username.slice(0, 2));
+    // console.log(username, "is ", yearDiff);
+
+    if (academicYear <= 1) {
+      return "bg-blue-100 text-blue-800 hover:bg-blue-200"; // Freshmen
+    } else if (academicYear === 2) {
+      return "bg-orange-100 text-orange-800 hover:bg-orange-200"; // Sophomores
+    } else if (academicYear === 3) {
+      return "bg-red-100 text-red-800 hover:bg-red-200"; // Juniors
+    } else {
+      // academicYear >=4 / others
+      return "bg-purple-100 text-purple-800 hover:bg-purple-200"; // Seniors and others
+    }
+  };
+
+  const getColorByAvailabilities = (total: number, available: number) => {
+    if (available > total * 0.8) {
+      // more than 80% available -> green
+      return "text-green-600";
+    } else if (available > total * 0.4) {
+      // more than 40% available -> yellow
+      return "text-yellow-400";
+    } else if (available > total * 0.2) {
+      // more than 20% available -> orange
+      return "text-orange-500";
+    } else {
+      // less than 20% available -> red
+      return "text-red-800";
+    }
+  };
+
+  const getTableMapElement = (table: TableSchema) => {
     // table ID is S:id for single, G:id for group
     const prefix = table.type === "single" ? "S" : "G";
     const displayId = `${prefix}${table.tableId}`;
     const isOccupied = !tableData.find((t) => t.tableId === table.tableId)
       ?.availability;
 
-    const getColorByYear = () => {
-      const YEAR = 2005;
-      const currentYear = new Date().getFullYear();
-      const yearDiff = currentYear - YEAR; // Assuming tableId encodes year in last two digits
-      if (yearDiff <= 3) {
-        return "bg-blue-100 text-blue-800"; // Freshmen
-      } else if (yearDiff === 4) {
-        return "bg-yellow-100 text-yellow-800"; // Seniors
-      } else {
-        return "bg-gray-100 text-gray-800"; // Seniors and others
-      }
-    };
-
-    const color = isOccupied ? getColorByYear() : "bg-green-100 text-green-800";
-    // const textColor = isOccupied ? "bg-red-100 text-red-800" : "";
+    const buttonColor = getColorByYear(table.username, isOccupied);
 
     const handleClick = async () => {
       // check if occupied by fetch data
       // const isOccupied = await axios
 
       // Redirect to booking page with table ID
-
       window.location.href = `/dangky/tables/${displayId}`;
     };
 
@@ -88,17 +211,13 @@ export default function Home() {
         key={table.tableId} // Use the numerical ID as the key
         onClick={handleClick}
         className={`w-full aspect-square flex flex-col items-center justify-center text-xs font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 p-1
-                          ${color} 
-                          ${
-                            isOccupied
-                              ? "cursor-not-allowed opacity-70"
-                              : "hover:bg-green-200 active:shadow-inner"
-                          }`}
-        disabled={isOccupied} // Disable if already occupied
+                          ${buttonColor} active:shadow-inner`}
+        // disabled={isOccupied} // Disable if already occupied
+        // show username who booked it e.g 2352xxxx
         title={
           isOccupied
-            ? `${displayId} is occupied by ${table.username}`
-            : `Click to reserve ${displayId}`
+            ? `${displayId} is occupied by ${table.username.slice(0, 4)}xxxx` // S:id is occupied by 2x52xxxx
+            : `Click to reserve ${displayId}` // Click to reserve S:id
         }
       >
         {displayId}
@@ -108,7 +227,7 @@ export default function Home() {
       </button>
     );
   };
-  const getLockerElement = (locker: typeof LockerSchema) => {
+  const getLockerElement = (locker: LockerSchema) => {
     // this occupied status is from local data
 
     const prefix = "L";
@@ -155,68 +274,19 @@ export default function Home() {
     );
   };
 
+  // Fetch locker and table data on component mount
   useEffect(() => {
-    axios
-      .get(LOCKERS_URL)
-      .then((res) => {
-        setLockers(res.data);
-        setNotification({
-          message: "Successfully fetched lockers data",
-          type: "success",
-          isVisible: true,
-        });
-      })
-      .catch((err) => {
-        setNotification({
-          message: "Error fetching lockers data",
-          type: "error",
-          isVisible: true,
-        });
-      });
-    axios
-      .get(TABLES_URL)
-      .then((res) => {
-        setTables(res.data);
-        setNotification({
-          message: "Successfully fetched tables data",
-          type: "success",
-          isVisible: true,
-        });
-      })
-      .catch((err) => {
-        setNotification({
-          message: "Error fetching tables data",
-          type: "error",
-          isVisible: true,
-        });
-      });
-    axios
-      .get("http://localhost:8080/api/rooms")
-      .then((res) => {
-        setRooms(res.data);
-        setNotification({
-          message: "Successfully fetched rooms data",
-          type: "success",
-          isVisible: true,
-        });
-      })
-      .catch((err) => {
-        setNotification({
-          message: "Error fetching rooms data",
-          type: "error",
-          isVisible: true,
-        });
-      });
-    // Process and set the locker data as needed
-    // } catch (error) {
-    //   setNotification({
-    //     message: "Error fetching lockers data",
-    //     type: "error",
-    //     isVisible: true,
-    //   });
-    //   // console.error("Error fetching lockers data:", error);
-    // }
+    fetchPageData();
   }, []);
+  // Fetch data every 5 minutes
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchPageData();
+    }, 10 * 1000); // 5 minutes in milliseconds
+    return () => clearInterval(interval);
+  }, []);
+
+  // Auto-hide notification after 10 seconds
   useEffect(() => {
     if (notification.isVisible) {
       const timer = setTimeout(() => {
@@ -228,11 +298,6 @@ export default function Home() {
 
   return (
     <>
-      <Notification
-        message={notification.message}
-        type={notification.type}
-        isVisible={notification.isVisible}
-      />
       {/* Work in progress */}
       {/* <Card title="Home" className="w-full max-w-2xl">
         <div className="text-center text-gray-600">
@@ -240,53 +305,156 @@ export default function Home() {
         </div>
       </Card> */}
 
-      <div className=" max-w-6xl mx-auto p-4">
-        <h1 className="text-4xl font-extrabold text-center mb-10 text-gray-800">
-          Library Status
-        </h1>
-        {/* Lockers Section */}
-        <h2 className="text-2xl font-bold mb-4 text-gray-700">Locker Status</h2>
-        <div className="grid grid-cols-1 gap-6 mb-10">
-          {lockerGroups.map((group, index) => (
-            <Card key={index} title={group.title} className="lg:col-span-4">
-              <div
-                className={`grid grid-cols-${
-                  (group.end - group.start) / 4
-                } gap-3 p-4 border border-gray-200 rounded-lg`}
-                // className={`grid grid-cols-10 gap-3 p-4 border border-gray-200 rounded-lg`}
-              >
-                {lockerData
-                  .slice(group.start, group.end)
-                  .map((locker) => getLockerElement(locker))}
-              </div>
-              <NoteElement />
-            </Card>
-          ))}
+      <Notification
+        message={notification.message}
+        type={notification.type}
+        isVisible={notification.isVisible}
+      />
+      <div className="max-w-7xl mx-auto p-4 flex gap-6">
+        {/* Main Content */}
+        <div className="flex-1 max-w-6xl">
+          <h1 className="text-4xl font-extrabold text-center mb-10 text-gray-800">
+            Library Status
+          </h1>
+          {/* Lockers Section */}
+          <h2 className="text-2xl font-bold mb-4 text-gray-700">
+            Locker Status
+          </h2>
+          <div className="grid grid-cols-1 gap-6 mb-10">
+            {isLoadingLockers
+              ? // Show loading skeletons while fetching
+                lockerGroups.map((group, index) => (
+                  <Card
+                    key={index}
+                    title={group.title}
+                    className="lg:col-span-4"
+                  >
+                    <SkeletonLoading />
+                  </Card>
+                ))
+              : // Show actual data when loaded
+                lockerGroups.map((group, index) => (
+                  <Card
+                    key={index}
+                    title={group.title}
+                    className="lg:col-span-4"
+                  >
+                    <div
+                      className={`grid grid-cols-${
+                        (group.end - group.start) / 4
+                      } gap-3 p-4 border border-gray-200 rounded-lg`}
+                    >
+                      {lockerData
+                        .slice(group.start, group.end)
+                        .map((locker) => getLockerElement(locker))}
+                    </div>
+                    <NoteElement />
+                  </Card>
+                ))}
+          </div>
+
+          {/* Library Seats Section */}
+          <h2 className="text-2xl font-bold mb-4 text-gray-700">
+            Library Seats Status
+          </h2>
+
+          <div className="grid grid-cols-1 gap-6 mb-10">
+            {isLoadingTables || isLoadingRooms ? (
+              // Show loading state while fetching tables or rooms
+              <Card title="Loading Rooms..." className="block w-full">
+                <SkeletonLoading />
+              </Card>
+            ) : (
+              // Show actual data when loaded
+              roomData.map((room) => (
+                <Card
+                  key={room.roomId}
+                  title={`Room ${room.roomId}: ${room.type.toUpperCase()}`}
+                  className="block w-full"
+                >
+                  {/* Table boxes */}
+                  <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-8 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50">
+                    {tableData
+                      .filter((table) => table.roomId === room.roomId)
+                      .sort((a, b) => a.tableId - b.tableId)
+                      .map((table) => getTableMapElement(table))}
+                  </div>
+
+                  <NoteElement />
+                </Card>
+              ))
+            )}
+          </div>
         </div>
 
-        {/* Library Seats Section */}
-        <h2 className="text-2xl font-bold mb-4 text-gray-700">
-          Library Seats Status
-        </h2>
-
-        <div className="grid grid-cols-1 gap-6 mb-10">
-          {roomData.map((room) => (
-            <Card
-              key={room.roomId}
-              title={`Room ${room.roomId}: ${room.type}`}
-              className="block w-full"
-            >
-              {/* Table boxes */}
-              <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-8 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50">
-                {tableData
-                  .filter((table) => table.roomId === room.roomId)
-                  .map((table) => getTableMapElement(table))}
+        {/* Sticky Sidebar Card - Follows user scroll */}
+        <aside className="hidden lg:block w-80 shrink-0">
+          <StickyCard title="Quick Info" offsetTop="2rem" className="w-full">
+            <div className="space-y-4 text-sm">
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <h3 className="font-semibold text-blue-900 mb-2">
+                  Status Legend
+                </h3>
+                <div className="space-y-1 text-sm">
+                  {legendInfo.map((legend) => (
+                    <div
+                      key={legend.meaning}
+                      className="flex items-center gap-2"
+                    >
+                      <span
+                        className={`w-4 h-4 bg-${legend.color}-100 border border-${legend.color}-300 rounded`}
+                      ></span>
+                      <span>{legend.meaning}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
 
-              <NoteElement />
-            </Card>
-          ))}
-        </div>
+              <div className="p-3 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-2">Statistics</h3>
+                <div className="space-y-2 text-sm">
+                  {featuresGroup.map((feature) => (
+                    <div key={feature.type} className="mb-2">
+                      <div className="flex justify-between">
+                        <span>Total {feature.type}:</span>
+                        <span className="font-semibold">
+                          {feature.type === "Lockers"
+                            ? lockerCount
+                            : tableCount}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Available {feature.type}:</span>
+                        <span
+                          className={`font-semibold ${getColorByAvailabilities(
+                            feature.type === "Lockers"
+                              ? lockerCount
+                              : tableCount,
+                            feature.type === "Lockers"
+                              ? lockerAvailableCount
+                              : tableAvailableCount
+                          )}`}
+                        >
+                          {feature.type === "Lockers"
+                            ? lockerAvailableCount
+                            : tableAvailableCount}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                <h3 className="font-semibold text-yellow-900 mb-1">📌 Tips</h3>
+                <p className="text-xs text-yellow-800">
+                  Click on any available locker or table to make a reservation.
+                  Green indicates availability!
+                </p>
+              </div>
+            </div>
+          </StickyCard>
+        </aside>
       </div>
     </>
   );
