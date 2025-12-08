@@ -1,8 +1,8 @@
-// "use client";
-// import axios from "../../lib/api/axios";
-// import Image from "next/image";
-// import { useEffect, useState } from "react";
-// import path from "../utils/path";
+"use client";
+import axios from "../../lib/api/axios";
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import path from "../utils/path";
 
 // const ProfilePage = () => {
 //   const [user, setUser] = useState({
@@ -308,5 +308,13 @@
 //     </div>
 //   );
 // };
-
-// export default ProfilePage;
+const ProfilePage = () => {
+  return (
+    <div className="profile-container rounded-xl bg-white p-8 shadow-xl w-full max-w-2xl mx-auto my-8">
+      <div className="text-3xl font-bold text-center mb-8 text-gray-800">
+        Profile Page Coming Soon!
+      </div>
+    </div>
+  );
+};
+export default ProfilePage;

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { NavBar } from "./components/NavBar";
+import { Footer } from "./components/Footer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,16 +25,32 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
+    // <html lang="en">
+    //   <body
+    //     className={`${geistSans.variable} ${geistMono.variable} antialiased bg-zinc-50 dark:bg-white flex flex-col min-h-screen`}
+    //   >
+    //     {/* Navigation bar */}
+    //     <NavBar />
+    //     {/* Main content */}
+    //     <div className="flex flex-1 items-center justify-center font-sans bg-gray-100">
+    //       {children}
+    //     </div>
+    //     {/* Footer */}
+    //     <Footer />
+    //   </body>
+    // </html>
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-zinc-50 dark:bg-white`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-zinc-50 dark:bg-white flex flex-col min-h-screen`}
       >
         {/* Navigation bar */}
         <NavBar />
         {/* Main content */}
-        <div className="flex min-h-screen items-center justify-center font-sans bg-gray-100">
+        <div className="flex flex-1 items-center justify-center font-sans bg-gray-100">
           {children}
         </div>
+        {/* Footer */}
+        <Footer />
       </body>
     </html>
   );

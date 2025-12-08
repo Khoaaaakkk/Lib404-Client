@@ -5,7 +5,7 @@ const Notification = ({
   onClick,
 }: {
   message: string;
-  type?: "success" | "error";
+  type?: "success" | "error" | "";
   isVisible: boolean;
   onClick?: () => void;
 }) => {
