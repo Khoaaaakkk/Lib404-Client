@@ -10,32 +10,6 @@ import path from "../utils/path";
 
 const FEEDBACK_API_URL = path.api.feedbacks;
 
-// Custom Star Rating Component
-const StarRating = ({
-  rating,
-  setRating,
-}: {
-  rating: number;
-  setRating: (rating: number) => void;
-}) => {
-  return (
-    <div className="flex space-x-1 justify-center md:justify-start">
-      {[1, 2, 3, 4, 5].map((star) => (
-        <Star
-          key={star}
-          size={30}
-          className={`cursor-pointer transition-colors duration-200 ${
-            star <= rating
-              ? "text-yellow-400 fill-yellow-400"
-              : "text-gray-300 hover:text-yellow-300 hover:fill-yellow-300"
-          }`}
-          onClick={() => setRating(star)}
-        />
-      ))}
-    </div>
-  );
-};
-
 const inputList = [
   {
     label: "Name (Optional)",
@@ -113,13 +87,39 @@ const ViewFeedbacks = () => {
   );
   // This component can be implemented to fetch and display feedbacks from the API
 };
-
+// Custom Star Rating Component
+const StarRating = ({
+  rating,
+  setRating,
+}: {
+  rating: number;
+  setRating: (rating: number) => void;
+}) => {
+  return (
+    <div className="flex space-x-1 justify-center md:justify-start">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <Star
+          key={star}
+          size={30}
+          className={`cursor-pointer transition-colors duration-200 ${
+            star <= rating
+              ? "text-yellow-400 fill-yellow-400"
+              : "text-gray-300 hover:text-yellow-300 hover:fill-yellow-300"
+          }`}
+          onClick={() => setRating(star)}
+        />
+      ))}
+    </div>
+  );
+};
 export default function FeedbackPage() {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [feedbackType, setFeedbackType] = useState("Suggestion");
-  const [rating, setRating] = useState(0);
-  const [message, setMessage] = useState("");
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    feedbackType: "Suggestion",
+    rating: 0,
+    message: "",
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState({
     message: "",
@@ -130,16 +130,14 @@ export default function FeedbackPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
+    console.log(formData);
+
     try {
       const response = await http({
         method: "post",
         url: FEEDBACK_API_URL,
         data: {
-          username: name,
-          email,
-          feedbackType,
-          rating,
-          message,
+          ...formData,
         },
       });
       if (response.status === 200) {
@@ -150,11 +148,6 @@ export default function FeedbackPage() {
           isVisible: true,
         });
         // Reset form (optional)
-        setName("");
-        setEmail("");
-        setFeedbackType("Suggestion");
-        setRating(0);
-        setMessage("");
       }
     } catch (error) {
       setNotification({
@@ -164,6 +157,13 @@ export default function FeedbackPage() {
         isVisible: true,
       });
     } finally {
+      setFormData({
+        name: "",
+        email: "",
+        feedbackType: "Suggestion",
+        rating: 0,
+        message: "",
+      });
       setIsSubmitting(false);
     }
   };
@@ -198,10 +198,19 @@ export default function FeedbackPage() {
                     label={input.label}
                     name={input.name}
                     type={input.type}
+                    value={
+                      input.name === "name" ? formData.name : formData.email
+                    }
                     onChange={(e) =>
                       input.name === "name"
-                        ? setName(e.target.value)
-                        : setEmail(e.target.value)
+                        ? setFormData((prev) => ({
+                            ...prev,
+                            name: e.target.value,
+                          }))
+                        : setFormData((prev) => ({
+                            ...prev,
+                            email: e.target.value,
+                          }))
                     }
                     placeholder={input.placeholder}
                     required={input.required}
@@ -223,8 +232,13 @@ export default function FeedbackPage() {
                 </label>
                 <select
                   id="type"
-                  value={feedbackType}
-                  onChange={(e) => setFeedbackType(e.target.value)}
+                  value={formData.feedbackType}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      feedbackType: e.target.value,
+                    }))
+                  }
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out appearance-none bg-white pr-8"
                 >
                   <option>Suggestion</option>
@@ -242,7 +256,12 @@ export default function FeedbackPage() {
                 >
                   Overall Rating
                 </label>
-                <StarRating rating={rating} setRating={setRating} />
+                <StarRating
+                  rating={formData.rating}
+                  setRating={(newRating) =>
+                    setFormData((prev) => ({ ...prev, rating: newRating }))
+                  }
+                />
               </div>
             </div>
 
@@ -259,8 +278,13 @@ export default function FeedbackPage() {
                   id="message"
                   rows={5}
                   required
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  value={formData.message}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      message: e.target.value,
+                    }))
+                  }
                   className="w-full px-4 pt-3 pb-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out resize-none"
                   placeholder="Tell us what you think..."
                 />
@@ -274,9 +298,9 @@ export default function FeedbackPage() {
             <div className="pt-4">
               <button
                 type="submit"
-                disabled={isSubmitting || message.length === 0}
+                disabled={isSubmitting || formData.message.length === 0}
                 className={`w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-lg text-lg font-semibold text-white transition duration-300 ease-in-out ${
-                  isSubmitting || message.length === 0
+                  isSubmitting || formData.message.length === 0
                     ? "bg-blue-300 cursor-not-allowed"
                     : "bg-blue-600 hover:bg-blue-700 transform hover:scale-[1.005]"
                 }`}
