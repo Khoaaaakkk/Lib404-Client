@@ -27,7 +27,10 @@ export const NavBar = () => {
 
   useEffect(() => {
     // This check is good practice for client-side storage access
-    if (typeof window !== "undefined" && localStorage.getItem("accessToken")) {
+    if (
+      typeof window !== "undefined" &&
+      sessionStorage.getItem("accessToken")
+    ) {
       setIsAuthenticated(true);
     }
   }, []);
