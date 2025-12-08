@@ -101,7 +101,7 @@ export default function Home() {
   return (
     <>
       {/* <div className="form-container rounded-xl bg-white p-10 shadow-xl w-full max-w-sm"> */}
-      <Card title="Login" className="w-full max-w-sm">
+      <Card title="Login" className="w-full max-w-sm m-6">
         <form id="login-form" onSubmit={handleSubmit}>
           {/* Error/ Success Messages */}
           {success ? (

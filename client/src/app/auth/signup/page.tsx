@@ -162,7 +162,7 @@ export default function SignUp() {
   return (
     <>
       {/* <div className="auth-box rounded-xl bg-white p-10 shadow-xl w-full max-w-sm"> */}
-      <Card title="Create Your Account" className="w-full max-w-sm">
+      <Card title="Create Your Account" className="w-full max-w-sm m-6">
         <form id="login-form" className="form-box" onSubmit={handleSubmit}>
           {/* Error/ Success Messages */}
 
