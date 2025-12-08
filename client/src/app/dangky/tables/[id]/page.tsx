@@ -6,8 +6,9 @@ import axios from "@/src/lib/api/axios";
 import Countdown from "@/src/app/components/Countdown";
 import Notification from "@/src/app/components/Notification";
 import Loading from "@/src/app/components/Loading";
+import path from "@/src/app/utils/path";
 
-const TABLES_URL = "http://localhost:8080/api/tables";
+const TABLES_URL = path.api.tables;
 
 type formDataType = {
   pin: string;
@@ -84,27 +85,45 @@ export default function TableRegistration() {
     }
     setFormData((prev) => ({ ...prev, username: "", pin: "" })); // Clear sensitive info
     try {
-      console.log("Submitting form data:", formData);
+      // console.log("Submitting form data:", formData);
       if (isOccupied) {
         // CANCELATION logic
+        console.log(`${TABLES_URL}/${tableId}/clear`);
+
         await axios
-          .delete(`${TABLES_URL}/${tableId}/clear`, {
-            data: {
-              username: formData.username,
-              pin: formData.pin,
-            },
+          .put(`${TABLES_URL}/${tableId}/clear`, {
+            username: formData.username,
+            pin: formData.pin,
           })
           .then((res) => {
-            console.log(res.data);
-            setTable(res.data);
+            getTableStatus();
+            setNotification({
+              message: `Successfully canceled Table ${prefix}${tableId}!`,
+              type: "success",
+              isVisible: true,
+            });
+          })
+          .catch((error) => {
+            // console.error("Cancelation API Error:", error.status);
+            const status = error.status;
+            let errMsg = "";
+            if (status === 403) {
+              errMsg = "Nhập sai MSSV. Vui lòng thử lại.";
+            } else if (status === 401) {
+              errMsg = "Sai mã pin. Vui lòng thử lại.";
+            } else {
+              console.error("Cancelation API Error:", error);
+              errMsg = error.message;
+            }
+            setNotification({
+              message: errMsg,
+              type: "error",
+              isVisible: true,
+            });
           });
         // console.log("Submitting cancelation for form data:", formData);
         // Success notification
-        setNotification({
-          message: `Successfully canceled Table ${prefix}${tableId}!`,
-          type: "success",
-          isVisible: true,
-        });
+
         setIsLoading(false);
         return;
       } else {
@@ -147,14 +166,14 @@ export default function TableRegistration() {
 
   const onExpired = async () => {
     await getTableStatus().then(() => {
-      setTimeout(() => {
-        setIsOccupied(false);
-      }, 2000);
       setNotification({
         message: `Your reservation for Table ${prefix}${tableId} has expired.`,
         type: "error",
         isVisible: true,
       }); // If already not occupied, do nothing
+      setTimeout(() => {
+        setIsOccupied(false);
+      }, 2000);
     });
 
     // await axios
@@ -252,57 +271,60 @@ export default function TableRegistration() {
                   * This reservation is for the Table ID shown above.
                 </p>
               </div>
-
-              {/* Input x: nhập giờ muon đặt */}
-              {isOccupied ? (
-                <>
-                  <Countdown
-                    targetDate={new Date(table.expiresAt!)}
-                    title="Current session ends in"
-                    onComplete={onExpired}
-                    showDays={true}
-                  />
-                </>
+              {isLoading ? (
+                <Loading size="md" text="Processing..." variant="dots" />
               ) : (
-                <div>
-                  <label
-                    htmlFor="reservedTime"
-                    className="block text-sm font-medium text-gray-700 mb-1"
-                  >
-                    Time to reserve (in minutes)
-                  </label>
-                  <input
-                    id="reservedTime"
-                    type="number"
-                    name="reservedTime"
-                    value={formData.reservedTime}
-                    onChange={handleChange}
-                    placeholder="Min 30 minutes"
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
-                  />
-                </div>
+                <>
+                  {isOccupied ? (
+                    <Countdown
+                      targetDate={new Date(table.expiresAt!)}
+                      title="Current session ends in"
+                      onComplete={onExpired}
+                      showDays={true}
+                    />
+                  ) : (
+                    <div>
+                      <label
+                        htmlFor="reservedTime"
+                        className="block text-sm font-medium text-gray-700 mb-1"
+                      >
+                        Time to reserve (in minutes)
+                      </label>
+                      <input
+                        id="reservedTime"
+                        type="number"
+                        name="reservedTime"
+                        value={formData.reservedTime}
+                        onChange={handleChange}
+                        placeholder="Min 30 minutes"
+                        className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
+                      />
+                    </div>
+                  )}
+
+                  {/* Input 2: MSSV (Editable, pre-filled) */}
+                  <div>
+                    <label
+                      htmlFor="username"
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
+                      Student ID (MSSV)
+                    </label>
+                    <input
+                      id="username"
+                      type="text"
+                      name="username"
+                      value={formData.username}
+                      onChange={handleChange}
+                      placeholder="Enter your Student ID"
+                      className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
+                    />
+                  </div>
+                </>
               )}
 
-              {/* Input 2: MSSV (Editable, pre-filled) */}
-              <div>
-                <label
-                  htmlFor="username"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Student ID (MSSV)
-                </label>
-                <input
-                  id="username"
-                  type="text"
-                  name="username"
-                  value={formData.username}
-                  onChange={handleChange}
-                  placeholder="Enter your Student ID"
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
-                />
-              </div>
               {/* Input 3: pin (Editable, pre-filled) */}
-              <div>
+              {/* <div>
                 <label
                   htmlFor="pin"
                   className="block text-sm font-medium text-gray-700 mb-1"
@@ -318,7 +340,7 @@ export default function TableRegistration() {
                   placeholder="Enter your Security pin"
                   className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
                 />
-              </div>
+              </div> */}
               {/* Buttons */}
               {/* Submit button */}
               <div className="flex flex-col gap-3 mt-8">
