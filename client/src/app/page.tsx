@@ -71,6 +71,180 @@ const NoteElement = () => (
   </p>
 );
 
+// Mobile Legend Component (collapsible with animation)
+const MobileLegend = ({
+  legendInfo,
+  featuresGroup,
+  lockerCount,
+  tableCount,
+  lockerAvailableCount,
+  tableAvailableCount,
+  getColorByAvailabilities,
+  refreshTime,
+  currentTime,
+  refreshing,
+  fetchPageData,
+}: {
+  legendInfo: { color: string; meaning: string }[];
+  featuresGroup: { type: string }[];
+  lockerCount: number;
+  tableCount: number;
+  lockerAvailableCount: number;
+  tableAvailableCount: number;
+  getColorByAvailabilities: (total: number, available: number) => string;
+  refreshTime: number;
+  currentTime: number;
+  refreshing: boolean;
+  fetchPageData: () => void;
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <div className="lg:hidden mb-6">
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className={`w-full flex items-center justify-between p-4 bg-blue-50 border border-blue-200 text-blue-800 font-semibold transition-all duration-300 ${
+          isOpen ? "rounded-t-lg border-b-0" : "rounded-lg"
+        }`}
+      >
+        <span className="flex items-center gap-2">
+          <svg
+            className={`w-5 h-5 transition-transform duration-300 ${
+              isOpen ? "rotate-12" : ""
+            }`}
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          Quick Info & Legend
+        </span>
+        <svg
+          className={`w-5 h-5 transition-transform duration-300 ${
+            isOpen ? "rotate-180" : ""
+          }`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth={2}
+            d="M19 9l-7 7-7-7"
+          />
+        </svg>
+      </button>
+
+      {/* Animated content container */}
+      <div
+        className={`overflow-hidden transition-all duration-300 ease-in-out ${
+          isOpen ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+        }`}
+      >
+        <div className="p-4 bg-white rounded-b-lg border border-t-0 border-gray-200 shadow-md space-y-4">
+          {/* Statistics */}
+          <div className="grid grid-cols-2 gap-4">
+            {featuresGroup.map((feature, index) => (
+              <div
+                key={feature.type}
+                className={`p-3 bg-gray-50 rounded-lg transform transition-all duration-300 ${
+                  isOpen
+                    ? "translate-y-0 opacity-100"
+                    : "translate-y-4 opacity-0"
+                }`}
+                style={{ transitionDelay: `${index * 50}ms` }}
+              >
+                <h4 className="font-semibold text-gray-800 text-sm mb-1">
+                  {feature.type}
+                </h4>
+                <div className="text-xs space-y-1">
+                  <div className="flex justify-between">
+                    <span>Total:</span>
+                    <span className="font-semibold">
+                      {feature.type === "Lockers" ? lockerCount : tableCount}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Available:</span>
+                    <span
+                      className={`font-semibold ${getColorByAvailabilities(
+                        feature.type === "Lockers" ? lockerCount : tableCount,
+                        feature.type === "Lockers"
+                          ? lockerAvailableCount
+                          : tableAvailableCount
+                      )}`}
+                    >
+                      {feature.type === "Lockers"
+                        ? lockerAvailableCount
+                        : tableAvailableCount}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Legend */}
+          <div
+            className={`p-3 bg-gray-50 rounded-lg transform transition-all duration-300 ${
+              isOpen ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+            }`}
+            style={{ transitionDelay: "100ms" }}
+          >
+            <h4 className="font-semibold text-gray-800 text-sm mb-2">
+              Status Legend
+            </h4>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              {legendInfo.map((legend, index) => (
+                <div
+                  key={legend.meaning}
+                  className={`flex items-center gap-2 transition-all duration-200 ${
+                    isOpen
+                      ? "translate-x-0 opacity-100"
+                      : "-translate-x-2 opacity-0"
+                  }`}
+                  style={{ transitionDelay: `${150 + index * 30}ms` }}
+                >
+                  <span
+                    className={`w-3 h-3 bg-${legend.color}-100 border border-${legend.color}-300 rounded`}
+                  ></span>
+                  <span className="truncate">{legend.meaning}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Refresh */}
+          <div
+            className={`p-3 bg-blue-50 rounded-lg flex items-center justify-between transform transition-all duration-300 ${
+              isOpen ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+            }`}
+            style={{ transitionDelay: "200ms" }}
+          >
+            <span className="text-xs text-blue-800">
+              {Math.floor((currentTime - refreshTime) / 1000)}s ago
+            </span>
+            <button
+              disabled={refreshing}
+              onClick={fetchPageData}
+              className="px-3 py-1 bg-blue-100 text-blue-800 rounded hover:bg-blue-200 text-xs disabled:opacity-50 transition-colors duration-200"
+            >
+              {refreshing ? "Refreshing..." : "Refresh"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Library Hours Component
 const LibraryHours = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -346,7 +520,7 @@ export default function Home() {
         type="button"
         key={locker.lockerId} // Use the numerical ID as the key
         onClick={handleClick}
-        className={`w-10 h-10 aspect-square flex items-center justify-center text-sm font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200
+        className={`w-8 h-8 sm:w-10 sm:h-10 aspect-square flex items-center justify-center text-xs sm:text-sm font-bold rounded-lg shadow-md hover:shadow-lg transition-all duration-200
                           ${bgColor} ${textColor}
                           ${
                             isOccupied
@@ -410,23 +584,38 @@ export default function Home() {
         type={notification.type}
         isVisible={notification.isVisible}
       />
-      <div className="max-w-7xl mx-auto p-4 flex gap-6">
+      <div className="max-w-7xl mx-auto p-4 flex flex-col lg:flex-row gap-6">
         {/* Main Content */}
-        <div className="flex-1 max-w-6xl">
-          <h1 className="text-4xl font-extrabold text-center mb-10 text-gray-800">
+        <div className="flex-1 w-full lg:max-w-6xl">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-center mb-6 sm:mb-10 text-gray-800">
             Library Status
           </h1>
 
+          {/* Mobile Legend (visible on small screens only) */}
+          <MobileLegend
+            legendInfo={legendInfo}
+            featuresGroup={featuresGroup}
+            lockerCount={lockerCount}
+            tableCount={tableCount}
+            lockerAvailableCount={lockerAvailableCount}
+            tableAvailableCount={tableAvailableCount}
+            getColorByAvailabilities={getColorByAvailabilities}
+            refreshTime={refreshTime}
+            currentTime={currentTime}
+            refreshing={refreshing}
+            fetchPageData={fetchPageData}
+          />
+
           {/* Library Hours */}
-          <div className="mb-8">
+          <div className="mb-6 sm:mb-8">
             <LibraryHours />
           </div>
 
           {/* Lockers Section */}
-          <h2 className="text-2xl font-bold mb-4 text-gray-700">
+          <h2 className="text-xl sm:text-2xl font-bold mb-4 text-gray-700">
             Locker Status
           </h2>
-          <div className="grid grid-cols-1 gap-6 mb-10">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 mb-8 sm:mb-10">
             {isLoadingLockers
               ? // Show loading skeletons while fetching
                 lockerGroups.map((group, index) => (
@@ -443,19 +632,19 @@ export default function Home() {
                   const itemCount = group.end - group.start;
                   const cols = itemCount / 4; // Calculate columns for 4 rows
 
-                  // Map column count to Tailwind classes
+                  // Map column count to Tailwind classes (responsive)
                   const gridColsClass =
                     cols === 10
-                      ? "grid-cols-10"
+                      ? "grid-cols-5 sm:grid-cols-10"
                       : cols === 4
                       ? "grid-cols-4"
                       : cols === 8
-                      ? "grid-cols-8"
+                      ? "grid-cols-4 sm:grid-cols-8"
                       : cols === 6
-                      ? "grid-cols-6"
+                      ? "grid-cols-3 sm:grid-cols-6"
                       : cols === 5
                       ? "grid-cols-5"
-                      : `grid-cols-${cols}`; // fallback for other values
+                      : `grid-cols-${Math.min(cols, 5)} sm:grid-cols-${cols}`; // fallback for other values
 
                   return (
                     <Card
@@ -464,7 +653,7 @@ export default function Home() {
                       className="lg:col-span-4"
                     >
                       <div
-                        className={`grid ${gridColsClass} gap-3 p-4 border border-gray-200 rounded-lg`}
+                        className={`grid ${gridColsClass} gap-2 sm:gap-3 p-2 sm:p-4 border border-gray-200 rounded-lg overflow-x-auto`}
                       >
                         {lockerData
                           .slice(group.start, group.end)
@@ -477,11 +666,11 @@ export default function Home() {
           </div>
 
           {/* Library Seats Section */}
-          <h2 className="text-2xl font-bold mb-4 text-gray-700">
+          <h2 className="text-xl sm:text-2xl font-bold mb-4 text-gray-700">
             Library Seats Status
           </h2>
 
-          <div className="grid grid-cols-1 gap-6 mb-10">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 mb-8 sm:mb-10">
             {isLoadingTables || isLoadingRooms ? (
               // Show loading state while fetching tables or rooms
               <Card title="Loading Rooms..." className="block w-full">
@@ -496,7 +685,7 @@ export default function Home() {
                   className="block w-full"
                 >
                   {/* Table boxes */}
-                  <div className="grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-8 gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50">
+                  <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-2 sm:gap-3 p-2 sm:p-4 border border-gray-200 rounded-lg bg-gray-50">
                     {tableData
                       .filter((table) => table.roomId === room.roomId)
                       .sort((a, b) => a.tableId - b.tableId)
@@ -577,9 +766,9 @@ export default function Home() {
                   <button
                     disabled={refreshing}
                     onClick={fetchPageData}
-                    className="mt-2 px-3 py-1 bg-blue-100 text-blue-800 rounded hover:bg-blue-200 text-xs"
+                    className="px-3 py-1 bg-blue-100 text-blue-800 rounded hover:bg-blue-200 text-xs disabled:opacity-50"
                   >
-                    Refresh
+                    {refreshing ? "Refreshing..." : "Refresh"}
                   </button>
                 </p>
               </div>
