@@ -11,7 +11,6 @@ import path from "@/src/app/utils/path";
 const TABLES_URL = path.api.tables;
 
 type formDataType = {
-  pin: string;
   username: string;
   reservedTime: number;
 };
@@ -32,7 +31,6 @@ export default function TableRegistration() {
   const [isOccupied, setIsOccupied] = useState(false);
   const [prefix, setPrefix] = useState("S");
   const [formData, setFormData] = useState<formDataType>({
-    pin: "",
     username: "",
     reservedTime: 30,
   });
@@ -75,8 +73,11 @@ export default function TableRegistration() {
     setIsLoading(true);
     setNotification({ message: "", type: "", isVisible: false });
 
-    // Basic validation
-    if (!formData.username || !tableId) {
+    // Basic validation if (admin => no need to enter anything)
+    if (
+      !sessionStorage.getItem("accessToken") &&
+      (!formData.username || !tableId)
+    ) {
       setNotification({
         message: "Please enter your Student ID.",
         type: "error",
@@ -85,20 +86,18 @@ export default function TableRegistration() {
       setIsLoading(false);
       return;
     }
-    // Clear sensitive info
-    setFormData((prev) => ({ ...prev, username: "", pin: "" }));
+    // Clear info
+    setFormData((prev) => ({ ...prev, username: "" }));
 
     try {
       // console.log("Submitting form data:", formData);
       if (isOccupied) {
         // CANCELATION logic
-        // console.log(`${TABLES_URL}/${tableId}/clear`);
         await http({
           url: `${TABLES_URL}/${tableId}/clear`,
           method: "put",
           data: {
             username: formData.username,
-            pin: formData.pin,
           },
         })
           .then((res) => {
@@ -113,11 +112,16 @@ export default function TableRegistration() {
             // console.error("Cancelation API Error:", error.status);
             const status = error.status;
             let errMsg = "";
-            if (status === 403) {
-              errMsg = "Nhập sai MSSV. Vui lòng thử lại.";
-            } else {
-              console.error("Cancelation API Error:", error);
-              errMsg = error.message;
+            switch (status) {
+              case 402:
+                errMsg = "Vui lòng điền MSSV.";
+                break;
+              case 403:
+                errMsg = "MSSV sai. Vui lòng thử lại.";
+                break;
+              default:
+                errMsg = "An unexpected error occurred. Please try again.";
+                break;
             }
             setNotification({
               message: errMsg,
@@ -133,7 +137,6 @@ export default function TableRegistration() {
           data: {
             reservedTime: formData.reservedTime,
             username: formData.username,
-            pin: formData.pin,
           },
         })
           .then((res) => {
@@ -141,8 +144,6 @@ export default function TableRegistration() {
             setTable(res.data);
             const availability = res.data.availability;
             setIsOccupied(!availability);
-            // setFormData((prev) => ({ ...prev, mssv: "" }));
-            // Success notification
             setNotification({
               message: `Successfully registered Table ${prefix}${tableId}!`,
               type: "success",
@@ -152,15 +153,22 @@ export default function TableRegistration() {
           .catch((error) => {
             const status = error.status;
             let errMsg = "";
-            if (status === 403) {
-              errMsg = "Nhập sai MSSV. Vui lòng thử lại.";
-            } else if (status === 409) {
-              errMsg = "Bàn đã được đặt trước đó. Vui lòng chọn bàn khác.";
-            } else {
-              errMsg =
-                error instanceof Error
-                  ? error.message
-                  : "An unexpected error occurred.";
+            switch (status) {
+              case 400:
+                errMsg = "Vui lòng điền MSSV";
+                break;
+              case 401:
+                errMsg =
+                  "Vui lòng nhập thời gian đặt hợp lệ (tối thiểu 30 phút).";
+                break;
+              case 404:
+                errMsg = "Bàn không tồn tại. Vui lòng trở về trang chủ.";
+                break;
+              case 409:
+                errMsg = "Bàn hiện đã được sử dụng.";
+              default:
+                errMsg = "An unexpected error occurred. Please try again.";
+                break;
             }
             setNotification({
               message: errMsg,
@@ -199,7 +207,6 @@ export default function TableRegistration() {
 
   useEffect(() => {
     getTableStatus();
-    // console.log(isOccupied);
   }, [isOccupied, tableId, prefix]);
 
   // Auto-hide message after 10 seconds
