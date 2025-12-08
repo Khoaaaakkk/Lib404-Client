@@ -25,7 +25,6 @@
 ## Project Setup
 
 1. Create a new folder `C:\Users\Administrator\Documents\Github` -> go to the created folder
-
    - -> run `git clone https://github.com/Khoaaaakkk/Lib404-Client` for Front-end,
    - -> run `git clone https://github.com/Khoaaaakkk/Lib404-Back-end` for Back-end.
 
@@ -34,7 +33,6 @@
    - `copy .env.example .env`
 
 - For Development
-
   - `npm run dev`
 
 - For Production
