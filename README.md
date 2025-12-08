@@ -1,4 +1,4 @@
-# Lib404
+# Lib404 - Front-end
 
 # Web Application Development - MSIS207.Q13.CTTT
 
