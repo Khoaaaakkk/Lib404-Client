@@ -5,7 +5,7 @@ import { Star, MessageSquare } from "lucide-react";
 import { Card } from "../components/Card";
 import { Input } from "../components/Input";
 import Notification from "../components/Notification";
-import axios from "../..//lib/api/axios";
+import http from "../..//lib/api/axios";
 import path from "../utils/path";
 
 const FEEDBACK_API_URL = path.api.feedbacks;
@@ -69,7 +69,7 @@ const ViewFeedbacks = () => {
   useEffect(() => {
     const fetchFeedbacks = async () => {
       try {
-        await axios.get(FEEDBACK_API_URL).then((res) => {
+        await http({ method: "get", url: FEEDBACK_API_URL }).then((res) => {
           setFeedbacks(res.data.slice(0, 5));
           console.log(res.data.slice(0, 1));
         });
@@ -130,23 +130,18 @@ export default function FeedbackPage() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsSubmitting(true);
-
-    // API call delay
-
     try {
-      // console.log(FEEDBACK_API_URL);
-
-      const response = await axios.post(FEEDBACK_API_URL, {
-        username: name,
-        email,
-        feedbackType,
-        rating,
-        message,
+      const response = await http({
+        method: "post",
+        url: FEEDBACK_API_URL,
+        data: {
+          username: name,
+          email,
+          feedbackType,
+          rating,
+          message,
+        },
       });
-
-      // Show success notification
-      // console.log(response.status);
-
       if (response.status === 200) {
         setNotification({
           message:
@@ -154,15 +149,12 @@ export default function FeedbackPage() {
           type: "success",
           isVisible: true,
         });
-
         // Reset form (optional)
         setName("");
         setEmail("");
         setFeedbackType("Suggestion");
         setRating(0);
         setMessage("");
-
-        setIsSubmitting(false);
       }
     } catch (error) {
       setNotification({
@@ -171,6 +163,7 @@ export default function FeedbackPage() {
         type: "error",
         isVisible: true,
       });
+    } finally {
       setIsSubmitting(false);
     }
   };

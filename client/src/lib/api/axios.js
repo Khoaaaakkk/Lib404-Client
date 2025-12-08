@@ -1,6 +1,11 @@
 import axios from "axios";
 
-export default axios.create({
+const http = axios.create({
   // baseURL: ,
-  baseURL: "http://localhost:8080" | "https://lib4-uit-back-end.vercel.app/",
+  baseURL: "https://lib404-back-end-53zq.onrender.com",
+  headers: {
+    "Content-type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+  },
 });
+export default http;

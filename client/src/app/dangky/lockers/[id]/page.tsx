@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import axios from "@/src/lib/api/axios";
+import http from "@/src/lib/api/axios";
 import Notification from "@/src/app/components/Notification";
 import Loading from "@/src/app/components/Loading";
 import path from "@/src/app/utils/path";
@@ -45,17 +45,21 @@ export default function LockerRegistration() {
     try {
       console.log("locker checking");
       console.log(`${LOCKERS_URL}/${lockerId}`); // Remove 'L' prefix
+      http({ method: "get", url: `${LOCKERS_URL}/${lockerId}` });
+      await http({ url: `${LOCKERS_URL}/${lockerId}`, method: "get" }).then(
+        (res) => {
+          // console.log("RESPONSE:");
 
-      await axios.get(`${LOCKERS_URL}/${lockerId}`).then((res) => {
-        // console.log("RESPONSE:");
-
-        // console.log(res.data);
-        setLocker(res.data);
-        setIsOccupied(!res.data.availability);
-        // console.log(isOccupied);
-      });
+          // console.log(res.data);
+          setLocker(res.data);
+          setIsOccupied(!res.data.availability);
+          // console.log(isOccupied);
+        }
+      );
     } catch (error) {
       console.error("Error checking locker status:", error);
+    } finally {
+      setIsPageLoading(false);
     }
   };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -85,13 +89,16 @@ export default function LockerRegistration() {
         // CANCELLATION logic
         console.log(`${LOCKERS_URL}/${lockerId}/clear`);
 
-        await axios
-          .put(`${LOCKERS_URL}/${lockerId}/clear`, {
+        await http({
+          method: "put",
+          url: `${LOCKERS_URL}/${lockerId}/clear`,
+          data: {
             username: formData.username,
             pin: formData.pin,
-          })
+          },
+        })
           .then((res) => {
-            getLockerStatus();
+            // getLockerStatus();
             setNotification({
               message: `Successfully canceled Locker L${lockerId}!`,
               type: "success",
@@ -115,26 +122,24 @@ export default function LockerRegistration() {
               type: "error",
               isVisible: true,
             });
+          })
+          .finally(() => {
+            getLockerStatus();
           });
-        // console.log("Submitting cancelation for form data:", formData);
-        // Success notification
-
-        setIsLoading(false);
-        return;
       } else {
         // Reservation logic
-        const availability = await axios
-          .put(`${LOCKERS_URL}/${lockerId}`, {
+        await http({
+          method: "put",
+          url: `${LOCKERS_URL}/${lockerId}`,
+          data: {
             username: formData.username,
             pin: formData.pin,
-          })
-          .then((res) => {
-            console.log("successfully reserved");
-            setLocker(res.data);
-            return res.data.availability;
-            // setFormData((prev) => ({ ...prev, mssv: "" }));
-          });
-        setIsOccupied(!availability);
+          },
+        }).then((res) => {
+          setLocker(res.data);
+          setIsOccupied(!res.data.availability);
+          // setFormData((prev) => ({ ...prev, mssv: "" }));
+        });
         // Success notification
         setNotification({
           message: `Successfully registered Locker L${lockerId}!`,
@@ -143,9 +148,6 @@ export default function LockerRegistration() {
         });
       }
     } catch (error) {
-      // In a real app, check error.response.data for specific error messages
-      console.error("Registration API Error:", error);
-
       setNotification({
         message:
           error instanceof Error
@@ -175,8 +177,7 @@ export default function LockerRegistration() {
 
   useEffect(() => {
     setIsPageLoading(true);
-    axios
-      .get(`${LOCKERS_URL}/${lockerId}`)
+    http({ method: "get", url: `${LOCKERS_URL}/${lockerId}` })
       .then((res) => {
         console.log("RESPONSE:", res.data);
         setLocker(res.data);

@@ -1,6 +1,6 @@
 "use client";
 
-import axios from "../lib/api/axios";
+import http from "../lib/api/axios";
 import { useEffect, useState } from "react";
 import { Card } from "./components/Card";
 import { StickyCard } from "./components/StickyCard";
@@ -93,7 +93,12 @@ export default function Home() {
   const tableAvailableCount = tableData.filter((t) => t.availability).length;
 
   const fetchPageData = async () => {
-    axios
+    // await http()
+    // const res = (await http.get("api/lockers")).data;
+    // setLockers(res.lockers);
+    // setIsLoadingLockers(false);
+
+    http
       .get(LOCKERS_URL)
       .then((res) => {
         setLockers(res.data);
@@ -112,7 +117,7 @@ export default function Home() {
         });
       });
 
-    axios
+    http
       .get(TABLES_URL)
       .then((res) => {
         setTables(res.data);
@@ -131,7 +136,7 @@ export default function Home() {
         });
       });
 
-    axios
+    http
       .get(ROOM_URL)
       .then((res) => {
         setRooms(res.data);
