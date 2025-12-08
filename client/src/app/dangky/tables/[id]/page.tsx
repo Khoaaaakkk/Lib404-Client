@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import axios from "@/src/lib/api/axios";
+import http from "@/src/lib/api/axios";
 import Countdown from "@/src/app/components/Countdown";
 import Notification from "@/src/app/components/Notification";
 import Loading from "@/src/app/components/Loading";
@@ -47,20 +47,22 @@ export default function TableRegistration() {
   // 2. On mount, try to get the username/MSSV from localStorage
   const getTableStatus = async () => {
     try {
-      console.log("table checking");
-      console.log(`${TABLES_URL}/${tableId}`); // Remove 'T' prefix
+      // console.log("table checking");
+      // console.log(`${TABLES_URL}/${tableId}`); // Remove 'T' prefix
 
-      await axios.get(`${TABLES_URL}/${tableId}`).then((res) => {
-        // console.log("RESPONSE:");
-
-        // console.log(res.data);
-        setTable(res.data);
-        setIsOccupied(!res.data.availability);
-        setPrefix(res.data.type == "single" ? "S" : "G");
-        // console.log(isOccupied);
+      await http({
+        url: `${TABLES_URL}/${tableId}`,
+        method: "get",
+      }).then((response) => {
+        // console.log(response.data);
+        setTable(response.data);
+        setIsOccupied(!response.data.availability);
+        setPrefix(response.data.type == "single" ? "S" : "G");
       });
     } catch (error) {
       console.error("Error checking table status:", error);
+    } finally {
+      setIsPageLoading(false);
     }
   };
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -83,18 +85,22 @@ export default function TableRegistration() {
       setIsLoading(false);
       return;
     }
-    setFormData((prev) => ({ ...prev, username: "", pin: "" })); // Clear sensitive info
+    // Clear sensitive info
+    setFormData((prev) => ({ ...prev, username: "", pin: "" }));
+
     try {
       // console.log("Submitting form data:", formData);
       if (isOccupied) {
         // CANCELATION logic
-        console.log(`${TABLES_URL}/${tableId}/clear`);
-
-        await axios
-          .put(`${TABLES_URL}/${tableId}/clear`, {
+        // console.log(`${TABLES_URL}/${tableId}/clear`);
+        await http({
+          url: `${TABLES_URL}/${tableId}/clear`,
+          method: "put",
+          data: {
             username: formData.username,
             pin: formData.pin,
-          })
+          },
+        })
           .then((res) => {
             getTableStatus();
             setNotification({
@@ -109,8 +115,6 @@ export default function TableRegistration() {
             let errMsg = "";
             if (status === 403) {
               errMsg = "Nhập sai MSSV. Vui lòng thử lại.";
-            } else if (status === 401) {
-              errMsg = "Sai mã pin. Vui lòng thử lại.";
             } else {
               console.error("Cancelation API Error:", error);
               errMsg = error.message;
@@ -121,36 +125,51 @@ export default function TableRegistration() {
               isVisible: true,
             });
           });
-        // console.log("Submitting cancelation for form data:", formData);
-        // Success notification
-
-        setIsLoading(false);
-        return;
       } else {
         // Reservation logic
-        const availability = await axios
-          .put(`${TABLES_URL}/${tableId}`, {
+        await http({
+          url: `${TABLES_URL}/${tableId}`,
+          method: "put",
+          data: {
             reservedTime: formData.reservedTime,
             username: formData.username,
             pin: formData.pin,
-          })
+          },
+        })
           .then((res) => {
             console.log("successfully reserved");
             setTable(res.data);
-            return res.data.availability;
+            const availability = res.data.availability;
+            setIsOccupied(!availability);
             // setFormData((prev) => ({ ...prev, mssv: "" }));
+            // Success notification
+            setNotification({
+              message: `Successfully registered Table ${prefix}${tableId}!`,
+              type: "success",
+              isVisible: true,
+            });
+          })
+          .catch((error) => {
+            const status = error.status;
+            let errMsg = "";
+            if (status === 403) {
+              errMsg = "Nhập sai MSSV. Vui lòng thử lại.";
+            } else if (status === 409) {
+              errMsg = "Bàn đã được đặt trước đó. Vui lòng chọn bàn khác.";
+            } else {
+              errMsg =
+                error instanceof Error
+                  ? error.message
+                  : "An unexpected error occurred.";
+            }
+            setNotification({
+              message: errMsg,
+              type: "error",
+              isVisible: true,
+            });
           });
-        setIsOccupied(!availability);
-        // Success notification
-        setNotification({
-          message: `Successfully registered Table ${prefix}${tableId}!`,
-          type: "success",
-          isVisible: true,
-        });
       }
     } catch (error) {
-      // In a real app, check error.response.data for specific error messages
-      console.error("Registration API Error:", error);
       setNotification({
         message:
           error instanceof Error
@@ -160,6 +179,7 @@ export default function TableRegistration() {
         isVisible: true,
       });
     } finally {
+      await getTableStatus();
       setIsLoading(false);
     }
   };
@@ -175,39 +195,7 @@ export default function TableRegistration() {
         setIsOccupied(false);
       }, 2000);
     });
-
-    // await axios
-    //   .delete(
-    //     `${TABLES_URL}/${tableId}/clear`
-    //     // TODO: add body
-    //     //,  { pin: formData.pin }
-    //   )
-    //   .then((res) => {
-    //     console.log(res.data);
-    //     setTable(res.data);
-    //     setIsOccupied(false);
-    //     alert("Your table session has ended.");
-    //   });
-    // console.log("session ended");
-    // alert("Your table session has ended.");
-
-    // setIsOccupied(false);
   };
-
-  useEffect(() => {
-    setIsPageLoading(true);
-    axios
-      .get(`${TABLES_URL}/${tableId}`)
-      .then((res) => {
-        console.log("RESPONSE:", res.data);
-        setTable(res.data);
-        setPrefix(res.data.type === "single" ? "S" : "G");
-        setIsOccupied(!res.data.availability);
-      })
-      .finally(() => {
-        setIsPageLoading(false);
-      });
-  }, [tableId]);
 
   useEffect(() => {
     getTableStatus();
@@ -323,24 +311,6 @@ export default function TableRegistration() {
                 </>
               )}
 
-              {/* Input 3: pin (Editable, pre-filled) */}
-              {/* <div>
-                <label
-                  htmlFor="pin"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Security pin (Optional)
-                </label>
-                <input
-                  id="pin"
-                  type="password"
-                  name="pin"
-                  value={formData.pin}
-                  onChange={handleChange}
-                  placeholder="Enter your Security pin"
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out outline-none"
-                />
-              </div> */}
               {/* Buttons */}
               {/* Submit button */}
               <div className="flex flex-col gap-3 mt-8">
