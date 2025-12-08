@@ -14,8 +14,7 @@ const NavItem = ({ href, text }: { href: string; text: string }) => {
   return (
     <Link
       href={`${href}`}
-      // Updated styling for link items
-      className="text-white hover:text-blue-200 transition duration-150 ease-in-out font-medium"
+      className="text-blue-800 hover:text-blue-600 transition duration-150 ease-in-out font-medium"
     >
       {text}
     </Link>
@@ -36,17 +35,26 @@ export const NavBar = () => {
   }, []);
 
   return (
-    <>
-      <div className="w-full flex gap-6 items-center p-4 bg-blue-500 dark:bg-blue-800 shadow-lg">
+    <nav className="w-full flex items-center justify-between px-6 py-4 bg-blue-100 shadow-md">
+      {/* Logo / Project Name - Left Side */}
+      <Link href={path.home} className="flex items-center gap-2">
+        <span className="text-2xl font-bold text-blue-700 hover:text-blue-600 transition duration-150">
+          Lib404
+        </span>
+      </Link>
+
+      {/* Navigation Items - Right Side */}
+      <div className="flex items-center gap-6">
         {NavList.map(({ href, text }) => (
           <NavItem key={href} href={href} text={text} />
         ))}
-        {/* Sign In/Profile Button (Styled slightly differently for emphasis) */}
+
+        {/* Sign In/Profile Button - Distinct styling */}
         {!isAuthenticated ? (
           <Link
             key="/auth/signin"
             href="/auth/signin"
-            className="ml-auto px-4 py-2 bg-white text-blue-500 rounded-md hover:bg-blue-100 transition duration-150 ease-in-out font-semibold"
+            className="ml-4 px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-150 ease-in-out font-semibold shadow-md"
           >
             Sign In
           </Link>
@@ -54,12 +62,12 @@ export const NavBar = () => {
           <Link
             key="/profile"
             href="/profile"
-            className="ml-auto px-4 py-2 bg-blue-400 text-white rounded-md hover:bg-blue-300 transition duration-150 ease-in-out font-semibold"
+            className="ml-4 px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition duration-150 ease-in-out font-semibold shadow-md"
           >
             Profile
           </Link>
         )}
       </div>
-    </>
+    </nav>
   );
 };
