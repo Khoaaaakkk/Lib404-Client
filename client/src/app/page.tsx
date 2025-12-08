@@ -6,9 +6,11 @@ import { Card } from "./components/Card";
 import { StickyCard } from "./components/StickyCard";
 import Notification from "./components/Notification";
 import { SkeletonLoading } from "./components/Loading";
+import path from "./utils/path";
 
-const LOCKERS_URL = "http://localhost:8080/api/lockers";
-const TABLES_URL = "http://localhost:8080/api/tables";
+const LOCKERS_URL = path.api.lockers;
+const TABLES_URL = path.api.tables;
+const ROOM_URL = path.api.rooms;
 
 type TableSchema = {
   tableId: number;
@@ -81,6 +83,9 @@ export default function Home() {
   const [isLoadingLockers, setIsLoadingLockers] = useState(true);
   const [isLoadingTables, setIsLoadingTables] = useState(true);
   const [isLoadingRooms, setIsLoadingRooms] = useState(true);
+  const [refreshTime, setRefreshTime] = useState(new Date().getTime());
+  const [currentTime, setCurrentTime] = useState(new Date().getTime());
+  // display time  = currentTime - refreshTime
 
   const lockerCount = lockerData.length;
   const tableCount = tableData.length;
@@ -127,7 +132,7 @@ export default function Home() {
       });
 
     axios
-      .get("http://localhost:8080/api/rooms")
+      .get(ROOM_URL)
       .then((res) => {
         setRooms(res.data);
         setNotification({
@@ -144,6 +149,8 @@ export default function Home() {
           isVisible: true,
         });
       });
+    setRefreshTime(new Date().getTime());
+    setCurrentTime(new Date().getTime());
   };
   // Process and set the locker data as needed
   const getColorByYear = (username: string, isOccupied: boolean) => {
@@ -278,11 +285,20 @@ export default function Home() {
   useEffect(() => {
     fetchPageData();
   }, []);
-  // Fetch data every 5 minutes
+  // auto refresh data every 30 seconds
   useEffect(() => {
     const interval = setInterval(() => {
       fetchPageData();
-    }, 10 * 1000); // 5 minutes in milliseconds
+      setCurrentTime(new Date().getTime());
+    }, 30 * 1000); // 30 seconds in milliseconds
+    return () => clearInterval(interval);
+  }, []);
+
+  // update refresh timer
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date().getTime());
+    }, 1000); // 1 second in milliseconds
     return () => clearInterval(interval);
   }, []);
 
@@ -408,8 +424,8 @@ export default function Home() {
         <aside className="hidden lg:block w-80 shrink-0">
           <StickyCard title="Quick Info" offsetTop="2rem" className="w-full">
             <div className="space-y-4 text-sm">
-              <div className="p-3 bg-blue-50 rounded-lg">
-                <h3 className="font-semibold text-blue-900 mb-2">
+              <div className="p-3 bg-gray-50 rounded-lg">
+                <h3 className="font-semibold text-gray-900 mb-2">
                   Status Legend
                 </h3>
                 <div className="space-y-1 text-sm">
@@ -461,14 +477,29 @@ export default function Home() {
                   ))}
                 </div>
               </div>
+              {/* Refresh page */}
 
-              <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+              <div className="p-3 bg-blue-50 rounded-lg">
+                <p className="text-xs text-blue-800 flex flex-col ">
+                  {Math.floor((currentTime - refreshTime) / 1000)} seconds since
+                  last refresh.
+                  <button
+                    onClick={fetchPageData}
+                    className="mt-2 px-3 py-1 bg-blue-100 text-blue-800 rounded hover:bg-blue-200 text-xs"
+                  >
+                    Refresh
+                  </button>
+                </p>
+                {/* refresh button */}
+              </div>
+              {/* Tips */}
+              {/* <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
                 <h3 className="font-semibold text-yellow-900 mb-1">📌 Tips</h3>
                 <p className="text-xs text-yellow-800">
                   Click on any available locker or table to make a reservation.
                   Green indicates availability!
                 </p>
-              </div>
+              </div> */}
             </div>
           </StickyCard>
         </aside>
