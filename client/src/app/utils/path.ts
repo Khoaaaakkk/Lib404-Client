@@ -1,10 +1,8 @@
 let BASE_API_URL = "http://localhost:8080/api";
 if (!process.env.NEXT_PUBLIC_BASE_API_URL) {
-  // BASE_API_URL = "https://lib404-back-end.onrender.com/api";
   BASE_API_URL = "https://lib404-back-end-53zq.onrender.com/api";
 }
-BASE_API_URL = "http://localhost:8080/api";
-// BASE_API_URL = "https://lib404-back-end-53zq.onrender.com/api";
+BASE_API_URL = "https://lib404-back-end-53zq.onrender.com/api";
 const path = {
   home: "/",
   signin: "/auth/signin",
