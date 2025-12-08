@@ -7,8 +7,7 @@ import { Input } from "../../components/Input";
 import { Card } from "../../components/Card";
 import path from "../../utils/path";
 // import { cookies } from "next/headers";
-// const LOGIN_URL = "/auth/signin";
-// const LOGIN_URL = "http://localhost:8080/auth/signin";
+const LOGIN_URL = path.api.auth + "/signin";
 
 const inputList = [
   {
@@ -52,7 +51,7 @@ export default function Home() {
       // console.log("connecting to " + path.api.auth + "/signin");
 
       const response = await axios.post(
-        path.api.auth + "/signin",
+        LOGIN_URL,
         JSON.stringify({ username, password }),
         {
           headers: { "Content-Type": "application/json" },
@@ -65,22 +64,14 @@ export default function Home() {
         // redirect back to home page after successful login
         console.log(response.data.message);
 
-        localStorage.setItem("accessToken", response.data.accessToken);
-        localStorage.setItem("username", username);
+        sessionStorage.setItem("accessToken", response.data.accessToken);
+        sessionStorage.setItem("username", username);
 
         setSuccess(true);
         await new Promise((r) => setTimeout(r, 1500));
         window.location.href = "/"; // auto Redirect to home page
       }
     } catch (err) {
-      // its either wrong password or username (for "security" purposes)
-      // if (err?.message) {
-      //   // console.log("Error message: ", err.message);
-      //   setErrMsg("Wrong username or password");
-      //   setErr(true);
-      // }
-      // its either wrong password or username (for "security" purposes)
-      // else
       if (err === 400) {
         setErrMsg("Wrong username or password");
         setErr(true);
