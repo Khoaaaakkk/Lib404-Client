@@ -71,6 +71,85 @@ const NoteElement = () => (
   </p>
 );
 
+// Library Hours Component
+const LibraryHours = () => {
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const openHour = 7;
+  const openMinute = 30;
+  const closeHour = 18;
+  const closeMinute = 0;
+
+  const currentHour = currentTime.getHours();
+  const currentMinute = currentTime.getMinutes();
+
+  // Check if library is open
+  const isOpen =
+    (currentHour > openHour ||
+      (currentHour === openHour && currentMinute >= openMinute)) &&
+    (currentHour < closeHour ||
+      (currentHour === closeHour && currentMinute < closeMinute));
+
+  return (
+    <div
+      className={`p-4 rounded-lg border-2 ${
+        isOpen ? "bg-green-50 border-green-300" : "bg-red-50 border-red-300"
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-block w-3 h-3 rounded-full ${
+              isOpen ? "bg-green-500 animate-pulse" : "bg-red-500"
+            }`}
+          ></span>
+          <span
+            className={`font-bold text-lg ${
+              isOpen ? "text-green-700" : "text-red-700"
+            }`}
+          >
+            {isOpen ? "Open Now" : "Closed"}
+          </span>
+        </div>
+        <span className="text-gray-600 text-sm font-mono">
+          {currentTime.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+          })}
+        </span>
+      </div>
+      <div className="mt-2 text-gray-600">
+        <div className="flex items-center gap-2">
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+            />
+          </svg>
+          <span className="text-sm">
+            <strong>Hours:</strong> 7:30 AM - 6:00 PM
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export default function Home() {
   const [lockerData, setLockers] = useState<LockerSchema[]>([]);
   const [tableData, setTables] = useState<TableSchema[]>([]);
@@ -85,6 +164,7 @@ export default function Home() {
   const [isLoadingRooms, setIsLoadingRooms] = useState(true);
   const [refreshTime, setRefreshTime] = useState(new Date().getTime());
   const [currentTime, setCurrentTime] = useState(new Date().getTime());
+  const [refreshing, setRefreshing] = useState(false);
   // display time  = currentTime - refreshTime
 
   const lockerCount = lockerData.length;
@@ -93,13 +173,8 @@ export default function Home() {
   const tableAvailableCount = tableData.filter((t) => t.availability).length;
 
   const fetchPageData = async () => {
-    // await http()
-    // const res = (await http.get("api/lockers")).data;
-    // setLockers(res.lockers);
-    // setIsLoadingLockers(false);
-
-    http
-      .get(LOCKERS_URL)
+    setRefreshing(true);
+    await http(LOCKERS_URL, { method: "GET" })
       .then((res) => {
         setLockers(res.data);
         setNotification({
@@ -107,7 +182,6 @@ export default function Home() {
           type: "success",
           isVisible: true,
         });
-        setIsLoadingLockers(false);
       })
       .catch(() => {
         setNotification({
@@ -115,10 +189,12 @@ export default function Home() {
           type: "error",
           isVisible: true,
         });
+      })
+      .finally(() => {
+        setIsLoadingLockers(false);
       });
 
-    http
-      .get(TABLES_URL)
+    await http(TABLES_URL, { method: "GET" })
       .then((res) => {
         setTables(res.data);
         setNotification({
@@ -126,7 +202,6 @@ export default function Home() {
           type: "success",
           isVisible: true,
         });
-        setIsLoadingTables(false);
       })
       .catch(() => {
         setNotification({
@@ -134,10 +209,11 @@ export default function Home() {
           type: "error",
           isVisible: true,
         });
+      })
+      .finally(() => {
+        setIsLoadingTables(false);
       });
-
-    http
-      .get(ROOM_URL)
+    await http(ROOM_URL, { method: "GET" })
       .then((res) => {
         setRooms(res.data);
         setNotification({
@@ -145,7 +221,6 @@ export default function Home() {
           type: "success",
           isVisible: true,
         });
-        setIsLoadingRooms(false);
       })
       .catch(() => {
         setNotification({
@@ -153,7 +228,11 @@ export default function Home() {
           type: "error",
           isVisible: true,
         });
+      })
+      .finally(() => {
+        setIsLoadingRooms(false);
       });
+    setRefreshing(false);
     setRefreshTime(new Date().getTime());
     setCurrentTime(new Date().getTime());
   };
@@ -337,6 +416,12 @@ export default function Home() {
           <h1 className="text-4xl font-extrabold text-center mb-10 text-gray-800">
             Library Status
           </h1>
+
+          {/* Library Hours */}
+          <div className="mb-8">
+            <LibraryHours />
+          </div>
+
           {/* Lockers Section */}
           <h2 className="text-2xl font-bold mb-4 text-gray-700">
             Locker Status
@@ -488,23 +573,16 @@ export default function Home() {
                 <p className="text-xs text-blue-800 flex flex-col ">
                   {Math.floor((currentTime - refreshTime) / 1000)} seconds since
                   last refresh.
+                  {/* refresh button */}
                   <button
+                    disabled={refreshing}
                     onClick={fetchPageData}
                     className="mt-2 px-3 py-1 bg-blue-100 text-blue-800 rounded hover:bg-blue-200 text-xs"
                   >
                     Refresh
                   </button>
                 </p>
-                {/* refresh button */}
               </div>
-              {/* Tips */}
-              {/* <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
-                <h3 className="font-semibold text-yellow-900 mb-1">📌 Tips</h3>
-                <p className="text-xs text-yellow-800">
-                  Click on any available locker or table to make a reservation.
-                  Green indicates availability!
-                </p>
-              </div> */}
             </div>
           </StickyCard>
         </aside>
