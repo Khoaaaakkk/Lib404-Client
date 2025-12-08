@@ -48,12 +48,8 @@ export default function LockerRegistration() {
       http({ method: "get", url: `${LOCKERS_URL}/${lockerId}` });
       await http({ url: `${LOCKERS_URL}/${lockerId}`, method: "get" }).then(
         (res) => {
-          // console.log("RESPONSE:");
-
-          // console.log(res.data);
           setLocker(res.data);
           setIsOccupied(!res.data.availability);
-          // console.log(isOccupied);
         }
       );
     } catch (error) {
@@ -72,8 +68,11 @@ export default function LockerRegistration() {
     setIsLoading(true);
     setNotification({ message: "", type: "", isVisible: false });
 
-    // Basic validation
-    if (!formData.username || !lockerId) {
+    // Basic validation if (admin => no need to enter anything)
+    if (
+      !sessionStorage.getItem("accessToken") &&
+      (!formData.username || !lockerId)
+    ) {
       setNotification({
         message: "Please enter your Student ID.",
         type: "error",
@@ -82,13 +81,12 @@ export default function LockerRegistration() {
       setIsLoading(false);
       return;
     }
-    setFormData((prev) => ({ ...prev, username: "", pin: "" })); // Clear sensitive info
+    // Clear info
+    setFormData((prev) => ({ ...prev, username: "", pin: "" }));
+
     try {
-      // console.log("Submitting form data:", formData);
       if (isOccupied) {
         // CANCELLATION logic
-        console.log(`${LOCKERS_URL}/${lockerId}/clear`);
-
         await http({
           method: "put",
           url: `${LOCKERS_URL}/${lockerId}/clear`,
@@ -98,7 +96,6 @@ export default function LockerRegistration() {
           },
         })
           .then((res) => {
-            // getLockerStatus();
             setNotification({
               message: `Successfully canceled Locker L${lockerId}!`,
               type: "success",
@@ -106,16 +103,30 @@ export default function LockerRegistration() {
             });
           })
           .catch((error) => {
-            // console.error("Cancelation API Error:", error.status);
             const status = error.status;
             let errMsg = "";
-            if (status === 403) {
-              errMsg = "Nhập sai MSSV. Vui lòng thử lại.";
-            } else if (status === 401) {
-              errMsg = "Sai mã pin. Vui lòng thử lại.";
-            } else {
-              console.error("Cancelation API Error:", error);
-              errMsg = error.message;
+            switch (status) {
+              case 400:
+                errMsg = "Vui lòng điền MSSV.";
+                break;
+              case 401:
+                errMsg = "MSSV sai. Vui lòng nhập lại.";
+                break;
+              case 402:
+                errMsg = "Vui lòng nhập mã pin.";
+                break;
+              case 403:
+                errMsg = "Mã pin sai. Vui lòng nhập lại.";
+                break;
+              case 404:
+                errMsg = "Tủ khóa không tồn tại. Vui lòng trở về trang chủ.";
+                break;
+              case 408:
+                errMsg = "Tủ khóa hiện đang trống.";
+                break;
+              default:
+                errMsg = "An unexpected error occurred. Please try again.";
+                break;
             }
             setNotification({
               message: errMsg,
@@ -135,17 +146,42 @@ export default function LockerRegistration() {
             username: formData.username,
             pin: formData.pin,
           },
-        }).then((res) => {
-          setLocker(res.data);
-          setIsOccupied(!res.data.availability);
-          // setFormData((prev) => ({ ...prev, mssv: "" }));
-        });
-        // Success notification
-        setNotification({
-          message: `Successfully registered Locker L${lockerId}!`,
-          type: "success",
-          isVisible: true,
-        });
+        })
+          .then((res) => {
+            setLocker(res.data);
+            setIsOccupied(!res.data.availability);
+            setNotification({
+              message: `Successfully registered Locker L${lockerId}!`,
+              type: "success",
+              isVisible: true,
+            });
+          })
+          .catch((error) => {
+            const status = error.status;
+            let errMsg = "";
+            switch (status) {
+              case 400:
+                errMsg = "Vui lòng điền MSSV và mã pin.";
+                break;
+              case 404:
+                errMsg = "Tủ khóa không tồn tại. Vui lòng trở về trang chủ.";
+                break;
+              case 409:
+                errMsg = "Tủ khóa hiện đã được sử dụng.";
+                break;
+              default:
+                errMsg = "An unexpected error occurred. Please try again.";
+                break;
+            }
+            setNotification({
+              message: errMsg,
+              type: "error",
+              isVisible: true,
+            });
+          })
+          .finally(() => {
+            getLockerStatus();
+          });
       }
     } catch (error) {
       setNotification({
@@ -160,20 +196,6 @@ export default function LockerRegistration() {
       setIsLoading(false);
     }
   };
-
-  // const onExpired = async () => {
-  //   await getTableStatus().then(() => {
-  //     setNotification({
-  //       message: `Your reservation for Locker L${lockerId} has expired.`,
-  //       type: "error",
-  //       isVisible: true,
-  //     }); // If already not occupied, do nothing
-  //     setTimeout(() => {
-  //       setIsOccupied(false);
-  //     }, 2000);
-  //   });
-
-  // };
 
   useEffect(() => {
     setIsPageLoading(true);
@@ -190,7 +212,6 @@ export default function LockerRegistration() {
 
   useEffect(() => {
     getLockerStatus();
-    // console.log(isOccupied);
   }, [isOccupied, lockerId]);
 
   // Auto-hide message after 10 seconds
