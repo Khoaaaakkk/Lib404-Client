@@ -1,8 +1,11 @@
 "use client";
-import axios from "../../lib/api/axios";
+import http from "../../lib/api/axios";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import path from "../utils/path";
+
+const USER_INFO_URL = path.api.users;
+const AUTH_URL = path.api.auth;
 
 const ProfilePage = () => {
   const [user, setUser] = useState({
@@ -15,20 +18,19 @@ const ProfilePage = () => {
     location: "Places",
     memberSince: "January 2023",
   });
-  const username = sessionStorage.getItem("username");
-  const getUserInfo = async () => {
+
+  const getUserInfo = async (username: string) => {
     // In a real application, you would fetch user data from your backend here
-    await axios
-      // api/users/:username
-      .get(path.api.users + `/${username}`, {
-        headers: {
-          "Content-Type": "application/json",
-          // Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-        },
-        withCredentials: true,
-      }) // api/users/:username
+    await http(USER_INFO_URL + `/${username}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        // Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
+      },
+      withCredentials: true,
+    }) // api/users/:username
       .then((response) => {
-        setUser({ ...user, ...response.data });
+        setUser((prev) => ({ ...prev, ...response.data }));
       });
     // console.log(response);
   };
@@ -37,7 +39,19 @@ const ProfilePage = () => {
   const [formData, setFormData] = useState(user);
 
   useEffect(() => {
-    getUserInfo();
+    // Check authentication and fetch user data on mount
+    // sessionStorage is only available in the browser, so we must access it inside useEffect
+    const accessToken = sessionStorage.getItem("accessToken");
+    const username = sessionStorage.getItem("username");
+
+    if (!accessToken) {
+      window.location.href = "/auth/signin";
+      return;
+    }
+
+    if (username) {
+      getUserInfo(username);
+    }
   }, []);
 
   const handleChange = (
@@ -51,8 +65,6 @@ const ProfilePage = () => {
     setUser(formData);
     setIsEditing(false);
 
-    // TODO: update user info API call
-    // In a real application, you would send formData to your backend here
     alert(
       "Profile updated! (In a real app, this would be saved to a database)"
     );
@@ -63,27 +75,18 @@ const ProfilePage = () => {
     setIsEditing(false);
   };
   const handleLogout = async () => {
-    console.log("signing out...");
-    // alert("Logged out successfully!");
-    console.log(path.api.auth + "/signout");
-
     try {
-      //TODO: call signout API
       sessionStorage.removeItem("username");
       sessionStorage.removeItem("accessToken");
 
       await new Promise((r) => setTimeout(r, 1500));
       window.location.href = "/";
 
-      await axios.post(path.api.auth + "/signout", {
-        // "/auth/signout"
+      await http(AUTH_URL + "/signout", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         withCredentials: true,
       });
-
-      // Clear local storage/cookies for user session
-
-      // Redirect the user to the home page or login page
     } catch (error) {
       console.error("Logout failed:", error);
       // Even if the API call fails, often we clear the local session for security
@@ -93,12 +96,6 @@ const ProfilePage = () => {
       window.location.href = "/";
     }
   };
-  useEffect(() => {
-    // navigate to login if no access token
-    if (!sessionStorage.getItem("accessToken")) {
-      window.location.href = "/auth/signin";
-    }
-  }, []);
 
   return (
     <div className="profile-container rounded-xl bg-white p-8 shadow-xl w-full max-w-2xl mx-auto my-8">
@@ -308,13 +305,5 @@ const ProfilePage = () => {
     </div>
   );
 };
-// const ProfilePage = () => {
-//   return (
-//     <div className="profile-container rounded-xl bg-white p-8 shadow-xl w-full max-w-2xl mx-auto my-8">
-//       <div className="text-3xl font-bold text-center mb-8 text-gray-800">
-//         Profile Page Coming Soon!
-//       </div>
-//     </div>
-//   );
-// };
+
 export default ProfilePage;
