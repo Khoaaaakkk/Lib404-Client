@@ -1,5 +1,7 @@
-const BASE_API_URL = "http://localhost:8080/api";
-
+let BASE_API_URL = "http://localhost:8080/api";
+if (!process.env.NEXT_PUBLIC_BASE_API_URL) {
+  BASE_API_URL = "https://lib404-back-end.onrender.com/api";
+}
 const path = {
   home: "/",
   signin: "/auth/signin",
@@ -12,10 +14,11 @@ const path = {
   feedback: "/feedback",
   api: {
     auth: `${BASE_API_URL}/auth`,
-    feedback: `${BASE_API_URL}/feedback`,
-    lockers: `${BASE_API_URL}/lockers`,
-    tables: `${BASE_API_URL}/tables`,
+    feedbacks: `${BASE_API_URL}/feedbacks`,
     users: `${BASE_API_URL}/users`,
+    lockers: `${BASE_API_URL}/lockers`,
+    rooms: `${BASE_API_URL}/rooms`,
+    tables: `${BASE_API_URL}/tables`,
     contacts: `${BASE_API_URL}/contacts`,
   },
 } as const;
