@@ -26,34 +26,34 @@ export const Footer = () => {
             <ul className="space-y-2 text-sm">
               <li>
                 <Link
-                  href="/"
+                  href="https://github.com/Khoaaaakkk/Lib404-Client"
                   className="hover:text-blue-400 transition duration-150"
                 >
-                  Home
+                  Source Code (Front End)
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/about-us"
+                  href="https://github.com/Khoaaaakkk/Lib404-back-end"
                   className="hover:text-blue-400 transition duration-150"
                 >
-                  About Us
+                  Source Code (Back End)
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/contacts"
+                  href="https://app.swaggerhub.com/apis-docs/uit-773/Lib404-api/1.0.12#/"
                   className="hover:text-blue-400 transition duration-150"
                 >
-                  Contact
+                  Api-docs
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/feedback"
+                  href="https://lib404-back-end-53zq.onrender.com/"
                   className="hover:text-blue-400 transition duration-150"
                 >
-                  Feedback
+                  Api-Url
                 </Link>
               </li>
             </ul>
