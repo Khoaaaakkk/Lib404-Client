@@ -60,8 +60,8 @@
 6. Access the client website: `localhost:3000` (Port 3000 is set by default)
 7. The server api: `localhost:8080` (Port 8080 is set by default)
 8. Go to the account section -> login as Admin
-   - username: `admin`
-   - password: `admin1`
+   - username: `23520733`
+   - password: `123`
 
 ## Project Overview
 
