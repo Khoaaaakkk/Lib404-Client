@@ -45,7 +45,7 @@ const academicYear = (year: number) => {
 
 const legendInfo = [
   { color: "green", meaning: "Available" },
-  { color: "red", meaning: "Occupied" },
+  { color: "red", meaning: "Occupied (Lockers)" },
   {
     color: "blue",
     meaning: `Freshmen (Year 1) (K${academicYear(1)})`,
